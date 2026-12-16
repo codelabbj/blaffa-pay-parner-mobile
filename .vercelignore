@@ -1,0 +1,5 @@
+android
+ios
+*.apk
+out
+.next

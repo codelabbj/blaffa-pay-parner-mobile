@@ -36,6 +36,13 @@ console.log('capacitor', m);
 NODE
 FLAVOR="$FLAVOR"
 
+# Site de la marque chargé par l'APK (WebView distante). Vide = pages embarquées.
+case "$FLAVOR" in
+  blaffa) export CAP_SERVER_URL="https://blaffa-partner-app.vercel.app" ;;
+  *) export CAP_SERVER_URL="" ;;
+esac
+echo "→ CAP_SERVER_URL=${CAP_SERVER_URL:-<embarqué>}"
+
 npm run build
 npx cap sync android
 
