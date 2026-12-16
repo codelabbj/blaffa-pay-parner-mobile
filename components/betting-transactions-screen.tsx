@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import {
   ArrowLeft,
   Search,
@@ -12,18 +12,35 @@ import {
 } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { authService } from "@/lib/auth"
-import { bettingService, BettingTransaction } from "@/lib/betting"
+import { bettingService, BettingTransaction, cancellationErrorMessage } from "@/lib/betting"
 import { formatNumberWithSpaces } from "@/lib/utils"
 import { TransactionDetailsModal } from "@/components/transaction-details-modal"
-import { BP, statusPillClass , pageBg, cardBg, textPrimary } from "@/lib/design"
+import { useTheme } from "@/lib/contexts"
+import {
+  BP,
+  statusPillClass,
+  pageBg,
+  cardBg,
+  textPrimary,
+  borderTone,
+  softSurface,
+} from "@/lib/design"
 
 interface BettingTransactionsScreenProps {
   onNavigateBack: () => void
+  hideBackButton?: boolean
 }
 
 /** PDF p.15 — Transactions de Paris (nom client) */
-export function BettingTransactionsScreen({ onNavigateBack }: BettingTransactionsScreenProps) {
+
+/** Statuts encore en mouvement → rafraîchissement auto. */
+const IN_PROGRESS: string[] = ["pending", "processing", "cancellation_requested"]
+const POLL_MS = 10_000
+
+export function BettingTransactionsScreen({ onNavigateBack, hideBackButton = false }: BettingTransactionsScreenProps) {
   const { toast } = useToast()
+  const { theme } = useTheme()
+  const isDark = theme === "dark"
   const [transactions, setTransactions] = useState<BettingTransaction[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState("")
@@ -37,25 +54,56 @@ export function BettingTransactionsScreen({ onNavigateBack }: BettingTransaction
     loadTransactions()
   }, [currentPage])
 
-  const loadTransactions = async () => {
-    setIsLoading(true)
+  const lastStatuses = useRef<Record<string, string>>({})
+
+  const loadTransactions = async (silent = false) => {
+    if (!silent) setIsLoading(true)
     try {
       const accessToken = authService.getAccessToken()
       if (!accessToken) throw new Error("No access token available")
       const data = await bettingService.getTransactions(accessToken, "", "", "", "-created_at", currentPage)
+      // Statut passé de « en cours » à final → petite notification.
+      if (silent) {
+        for (const tx of data.results) {
+          const before = lastStatuses.current[tx.uid]
+          if (before && before !== tx.status && IN_PROGRESS.includes(before) && !IN_PROGRESS.includes(tx.status)) {
+            toast({ title: `${tx.reference} : ${statusLabel(tx)}` })
+          }
+        }
+      }
+      lastStatuses.current = Object.fromEntries(data.results.map((tx) => [tx.uid, tx.status]))
       setTransactions(data.results)
       setTotalCount(data.count)
       setHasNextPage(!!data.next)
-    } catch (error) {
-      toast({
-        title: "Erreur",
-        description: error instanceof Error ? error.message : "Impossible de charger les transactions",
-        variant: "destructive",
+      // Le détail ouvert suit la mise à jour.
+      setSelectedTransaction((cur) => {
+        if (!cur) return cur
+        const fresh = data.results.find((tx) => tx.uid === cur.uid)
+        return fresh ? ({ ...fresh, historyType: "betting" } as any) : cur
       })
+    } catch (error) {
+      if (!silent) {
+        toast({
+          title: "Erreur",
+          description: error instanceof Error ? error.message : "Impossible de charger les transactions",
+          variant: "destructive",
+        })
+      }
     } finally {
-      setIsLoading(false)
+      if (!silent) setIsLoading(false)
     }
   }
+
+  // Rafraîchissement auto toutes les 10 s, seulement s'il reste une transaction en cours
+  // (en attente / en cours / annulation demandée) et que l'app est au premier plan.
+  const hasInProgress = transactions.some((tx) => IN_PROGRESS.includes(tx.status))
+  useEffect(() => {
+    if (!hasInProgress) return
+    const id = window.setInterval(() => {
+      if (document.visibilityState === "visible") loadTransactions(true)
+    }, POLL_MS)
+    return () => window.clearInterval(id)
+  }, [hasInProgress, currentPage])
 
   const cancelTransaction = async (transactionUid: string) => {
     const accessToken = authService.getAccessToken()
@@ -71,14 +119,17 @@ export function BettingTransactionsScreen({ onNavigateBack }: BettingTransaction
         body: JSON.stringify({ reason: "Client changed mind - explicit request" }),
       }
     )
-    if (!response.ok) throw new Error("Failed to request cancellation")
+    if (!response.ok) throw new Error(await cancellationErrorMessage(response))
     toast({ title: "Demande d'annulation envoyée" })
     await loadTransactions()
   }
 
-  const statusLabel = (tx: BettingTransaction) => {
-    if (tx.cancellation_requested_at && tx.status !== "cancelled") return "Annulation demandée"
+  function statusLabel(tx: BettingTransaction) {
     switch (tx.status) {
+      case "cancellation_requested":
+        return "Annulation demandée"
+      case "processing":
+        return "En cours"
       case "success":
         return "Réussi"
       case "pending":
@@ -93,7 +144,7 @@ export function BettingTransactionsScreen({ onNavigateBack }: BettingTransaction
   }
 
   const statusClass = (tx: BettingTransaction) => {
-    if (tx.cancellation_requested_at && tx.status !== "cancelled") return "bp-pill-pending"
+    if (IN_PROGRESS.includes(tx.status)) return "bp-pill-pending"
     return statusPillClass(tx.status)
   }
 
@@ -117,24 +168,26 @@ export function BettingTransactionsScreen({ onNavigateBack }: BettingTransaction
   const totalPages = Math.max(1, Math.ceil(totalCount / 10))
 
   return (
-    <div className="min-h-screen" style={{ background: pageBg(false) }}>
+    <div className="min-h-screen" style={{ background: pageBg(isDark) }}>
       <div className="px-4 pt-12 pb-4 flex items-center gap-3">
-        <button
-          onClick={onNavigateBack}
-          className="w-10 h-10 rounded-[12px] flex items-center justify-center bg-white border"
-          style={{ borderColor: BP.border }}
-        >
-          <ArrowLeft className="w-5 h-5" style={{ color: BP.text }} />
-        </button>
+        {!hideBackButton && (
+          <button
+            onClick={onNavigateBack}
+            className="w-10 h-10 rounded-[12px] flex items-center justify-center border"
+            style={{ background: softSurface(isDark), borderColor: borderTone(isDark) }}
+          >
+            <ArrowLeft className="w-5 h-5" style={{ color: textPrimary(isDark) }} />
+          </button>
+        )}
         <div className="flex-1 min-w-0">
-          <h1 className="text-[17px] font-extrabold" style={{ color: BP.text }}>
+          <h1 className="text-[17px] font-extrabold" style={{ color: textPrimary(isDark) }}>
             Transactions de Paris
           </h1>
           <p className="text-[12px]" style={{ color: BP.muted }}>
             {totalCount.toLocaleString("fr-FR")} transaction{totalCount !== 1 ? "s" : ""}
           </p>
         </div>
-        <button onClick={loadTransactions} className="p-2" style={{ color: BP.muted }}>
+        <button onClick={() => loadTransactions()} className="p-2" style={{ color: BP.muted }}>
           <RefreshCw className={`w-4 h-4 ${isLoading ? "animate-spin" : ""}`} />
         </button>
       </div>
@@ -152,9 +205,9 @@ export function BettingTransactionsScreen({ onNavigateBack }: BettingTransaction
             placeholder="Rechercher un pari, un ID…"
             className="w-full h-12 pl-11 pr-4 rounded-full border-0 outline-none text-[15px] font-medium placeholder:text-[#9AA8BC]"
             style={{
-              background: "#FFFFFF",
-              color: BP.text,
-              boxShadow: "0 4px 14px rgba(14,26,46,0.06)",
+              background: softSurface(isDark),
+              color: textPrimary(isDark),
+              boxShadow: isDark ? "none" : "0 4px 14px rgba(14,26,46,0.06)",
             }}
           />
         </div>
@@ -163,7 +216,7 @@ export function BettingTransactionsScreen({ onNavigateBack }: BettingTransaction
       <div className="px-4 pb-24 space-y-2.5">
         {isLoading ? (
           <div className="flex justify-center py-16">
-            <RefreshCw className="w-6 h-6 animate-spin" style={{ color: BP.green }} />
+            <RefreshCw className="w-6 h-6 animate-spin" style={{ color: BP.primary }} />
           </div>
         ) : filtered.length > 0 ? (
           filtered.map((tx) => {
@@ -176,10 +229,11 @@ export function BettingTransactionsScreen({ onNavigateBack }: BettingTransaction
                   setSelectedTransaction({ ...tx, historyType: "betting" } as any)
                   setShowTransactionDetails(true)
                 }}
-                className="w-full text-left p-3.5 rounded-[18px] border bg-white active:scale-[0.99] transition"
+                className="w-full text-left p-3.5 rounded-[18px] border active:scale-[0.99] transition"
                 style={{
-                  borderColor: BP.border,
-                  boxShadow: "0 4px 16px rgba(14,26,46,0.04)",
+                  background: cardBg(isDark),
+                  borderColor: borderTone(isDark),
+                  boxShadow: isDark ? "none" : "0 4px 16px rgba(14,26,46,0.04)",
                 }}
               >
                 <div className="flex items-start gap-3">
@@ -195,7 +249,7 @@ export function BettingTransactionsScreen({ onNavigateBack }: BettingTransaction
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-extrabold text-[14px] truncate" style={{ color: BP.text }}>
+                        <p className="font-extrabold text-[14px] truncate" style={{ color: textPrimary(isDark) }}>
                           {clientName(tx)}
                         </p>
                         <p className="text-[12px] truncate mt-0.5" style={{ color: BP.muted }}>
@@ -222,10 +276,10 @@ export function BettingTransactionsScreen({ onNavigateBack }: BettingTransaction
           })
         ) : (
           <div
-            className="py-14 text-center rounded-[18px] border bg-white"
-            style={{ borderColor: BP.border }}
+            className="py-14 text-center rounded-[18px] border"
+            style={{ background: cardBg(isDark), borderColor: borderTone(isDark) }}
           >
-            <p className="font-bold" style={{ color: BP.text }}>
+            <p className="font-bold" style={{ color: textPrimary(isDark) }}>
               Aucune transaction
             </p>
             <p className="text-sm mt-1" style={{ color: BP.muted }}>
@@ -236,23 +290,23 @@ export function BettingTransactionsScreen({ onNavigateBack }: BettingTransaction
       </div>
 
       {totalCount > 10 && (
-        <div className="fixed bottom-0 left-0 right-0 p-4 flex items-center justify-center gap-4" style={{ background: pageBg(false) }}>
+        <div className="fixed bottom-0 left-0 right-0 p-4 flex items-center justify-center gap-4" style={{ background: pageBg(isDark) }}>
           <button
             disabled={currentPage <= 1}
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-            className="w-10 h-10 rounded-[12px] bg-white border flex items-center justify-center disabled:opacity-40"
-            style={{ borderColor: BP.border }}
+            className="w-10 h-10 rounded-[12px] border flex items-center justify-center disabled:opacity-40"
+            style={{ background: softSurface(isDark), borderColor: borderTone(isDark), color: textPrimary(isDark) }}
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <span className="text-sm font-bold" style={{ color: BP.text }}>
+          <span className="text-sm font-bold" style={{ color: textPrimary(isDark) }}>
             {currentPage} / {totalPages}
           </span>
           <button
             disabled={!hasNextPage}
             onClick={() => setCurrentPage((p) => p + 1)}
-            className="w-10 h-10 rounded-[12px] bg-white border flex items-center justify-center disabled:opacity-40"
-            style={{ borderColor: BP.border }}
+            className="w-10 h-10 rounded-[12px] border flex items-center justify-center disabled:opacity-40"
+            style={{ background: softSurface(isDark), borderColor: borderTone(isDark), color: textPrimary(isDark) }}
           >
             <ChevronRight className="w-5 h-5" />
           </button>

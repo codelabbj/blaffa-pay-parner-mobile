@@ -154,7 +154,7 @@ interface AuthContextType {
   isAuthenticated: boolean
   isLoading: boolean
   isAuthChecking: boolean
-  login: (identifier: string, password: string) => Promise<void>
+  login: (identifier: string, password: string, totpCode?: string) => Promise<void>
   logout: () => void
   refreshToken: () => Promise<void>
   refreshUser: () => Promise<void>
@@ -306,10 +306,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkAuth()
   }, [])
 
-  const login = async (identifier: string, password: string): Promise<void> => {
+  const login = async (identifier: string, password: string, totpCode?: string): Promise<void> => {
     try {
       setIsLoading(true)
-      const authResponse = await authService.login(identifier, password)
+      const authResponse = await authService.login(identifier, password, totpCode)
       setUser(authResponse.user)
       setIsAuthenticated(true)
 

@@ -13,7 +13,15 @@ import {
 import { useToast } from "@/hooks/use-toast"
 import { authService } from "@/lib/auth"
 import { bettingService, BettingPlatformWithStats, ExternalPlatformData } from "@/lib/betting"
-import { BP } from "@/lib/design"
+import { useTheme } from "@/lib/contexts"
+import {
+  BP,
+  pageBg,
+  cardBg,
+  textPrimary,
+  borderTone,
+  softSurface,
+} from "@/lib/design"
 
 interface BettingPlatformsScreenProps {
   onNavigateBack: () => void
@@ -49,10 +57,12 @@ export function BettingPlatformsScreen({
   transactionType,
 }: BettingPlatformsScreenProps) {
   const { toast } = useToast()
+  const { theme } = useTheme()
+  const isDark = theme === "dark"
   const cardStyle = {
-    background: BP.card,
-    borderColor: BP.border,
-    boxShadow: "0 8px 24px rgba(14, 26, 46, 0.06)",
+    background: cardBg(isDark),
+    borderColor: borderTone(isDark),
+    boxShadow: isDark ? "none" : "0 8px 24px rgba(14, 26, 46, 0.06)",
   }
 
   const [isLoading, setIsLoading] = useState(true)
@@ -154,7 +164,7 @@ export function BettingPlatformsScreen({
       return (
         <div
           className={`w-11 h-11 rounded-[12px] overflow-hidden flex items-center justify-center shrink-0 ${muted ? "grayscale opacity-70" : ""}`}
-          style={{ background: BP.bg }}
+          style={{ background: pageBg(isDark) }}
         >
           <img src={url} alt={platform.name} className="w-11 h-11 object-cover" />
         </div>
@@ -171,19 +181,19 @@ export function BettingPlatformsScreen({
   }
 
   return (
-    <div className="min-h-screen pb-8" style={{ background: BP.bg }}>
+    <div className="min-h-screen pb-8" style={{ background: pageBg(isDark) }}>
       <div className="px-4 pt-12 pb-4">
         <div className="flex items-center gap-3 mb-4">
           <button
             type="button"
             onClick={onNavigateBack}
-            className="w-10 h-10 rounded-[12px] flex items-center justify-center border shrink-0 active:scale-95 bg-white"
-            style={{ borderColor: BP.border }}
+            className="w-10 h-10 rounded-[12px] flex items-center justify-center border shrink-0 active:scale-95"
+            style={{ background: softSurface(isDark), borderColor: borderTone(isDark) }}
           >
-            <ArrowLeft className="w-5 h-5" style={{ color: BP.text }} />
+            <ArrowLeft className="w-5 h-5" style={{ color: textPrimary(isDark) }} />
           </button>
           <div className="flex-1 min-w-0">
-            <h1 className="text-[17px] font-extrabold truncate" style={{ color: BP.text }}>
+            <h1 className="text-[17px] font-extrabold truncate" style={{ color: textPrimary(isDark) }}>
               {title}
             </h1>
             <p className="text-[12px]" style={{ color: BP.muted }}>
@@ -205,7 +215,7 @@ export function BettingPlatformsScreen({
                 <p className="text-[11px]" style={{ color: BP.muted }}>
                   Autorisées
                 </p>
-                <p className="text-lg font-extrabold" style={{ color: BP.text }}>
+                <p className="text-lg font-extrabold" style={{ color: textPrimary(isDark) }}>
                   {summary.authorized_count}
                 </p>
               </div>
@@ -215,7 +225,7 @@ export function BettingPlatformsScreen({
             <div className="flex items-center gap-2">
               <div
                 className="w-8 h-8 rounded-[10px] flex items-center justify-center"
-                style={{ background: "rgba(47,107,255,0.12)" }}
+                style={{ background: "rgba(var(--bp-blue-rgb), 0.12)" }}
               >
                 <Activity className="w-4 h-4" style={{ color: BP.blue }} />
               </div>
@@ -223,7 +233,7 @@ export function BettingPlatformsScreen({
                 <p className="text-[11px]" style={{ color: BP.muted }}>
                   Actives
                 </p>
-                <p className="text-lg font-extrabold" style={{ color: BP.text }}>
+                <p className="text-lg font-extrabold" style={{ color: textPrimary(isDark) }}>
                   {summary.platforms_with_transactions || summary.authorized_count}
                 </p>
               </div>
@@ -250,7 +260,7 @@ export function BettingPlatformsScreen({
                 <div className="flex items-center gap-3">
                   {renderAvatar(platform)}
                   <div className="flex-1 min-w-0">
-                    <h3 className="font-extrabold text-[15px] truncate" style={{ color: BP.text }}>
+                    <h3 className="font-extrabold text-[15px] truncate" style={{ color: textPrimary(isDark) }}>
                       {platform.name}
                     </h3>
                     {[platform.city, platform.street].some(Boolean) && (
@@ -301,21 +311,21 @@ export function BettingPlatformsScreen({
         <>
           <div className="fixed inset-0 bg-black/50 z-40" onClick={() => setSelectedPlatform(null)} />
           <div
-            className="fixed bottom-0 left-0 right-0 z-50 max-h-[90vh] overflow-y-auto rounded-t-[24px] border-t bg-white"
-            style={{ borderColor: BP.border }}
+            className="fixed bottom-0 left-0 right-0 z-50 max-h-[90vh] overflow-y-auto rounded-t-[24px] border-t"
+            style={{ background: cardBg(isDark), borderColor: borderTone(isDark) }}
           >
             <div className="flex justify-center pt-3 pb-2">
-              <div className="w-10 h-1 rounded-full" style={{ background: BP.border }} />
+              <div className="w-10 h-1 rounded-full" style={{ background: borderTone(isDark) }} />
             </div>
             <div className="flex items-center justify-between px-4 mb-4">
-              <h2 className="text-base font-extrabold" style={{ color: BP.text }}>
+              <h2 className="text-base font-extrabold" style={{ color: textPrimary(isDark) }}>
                 {selectedPlatform.name}
               </h2>
               <button
                 type="button"
                 onClick={() => setSelectedPlatform(null)}
                 className="w-8 h-8 rounded-[10px] flex items-center justify-center"
-                style={{ background: BP.bg }}
+                style={{ background: pageBg(isDark) }}
               >
                 <X className="w-4 h-4" style={{ color: BP.muted }} />
               </button>
@@ -328,7 +338,7 @@ export function BettingPlatformsScreen({
                   onNavigateToBettingDeposit(selectedPlatform.uid)
                 }}
                 className="w-full h-[52px] rounded-[16px] font-bold text-white"
-                style={{ background: BP.green }}
+                style={{ background: BP.primary }}
               >
                 Déposer
               </button>

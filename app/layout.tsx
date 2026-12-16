@@ -4,7 +4,22 @@ import { Plus_Jakarta_Sans } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
 import { Suspense } from "react"
 import { ThemeProvider, LanguageProvider, AuthProvider } from "@/lib/contexts"
+import { BRAND, BRAND_ID } from "@/lib/brand"
 import "./globals.css"
+
+/** Couleurs de la release, posées sur <html> → toutes les var(--bp-*) suivent. */
+const C = BRAND.colors
+const brandVars = {
+  "--bp-navy": C.navy,
+  "--bp-navy-hover": C.navyHover,
+  "--bp-bg": C.bg,
+  "--bp-dark-bg": C.darkBg,
+  "--bp-blue": C.accent,
+  "--bp-blue-rgb": C.accentRgb,
+  "--bp-primary": C.primary,
+  "--bp-primary-hover": C.primaryHover,
+  "--bp-primary-rgb": C.primaryRgb,
+} as React.CSSProperties
 
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -13,13 +28,13 @@ const plusJakarta = Plus_Jakarta_Sans({
 })
 
 export const metadata: Metadata = {
-  title: "Blaffa Pay · Partners",
-  description: "Espace partenaire Blaffa Pay — dépôts, retraits, transferts et MobCash",
+  title: `${BRAND.name} · Partners`,
+  description: `Espace partenaire ${BRAND.name} — dépôts, retraits, transferts et MobCash`,
   viewport: "width=device-width, initial-scale=1, viewport-fit=cover",
   icons: {
-    icon: "/logo.png",
-    shortcut: "/logo.png",
-    apple: "/logo.png",
+    icon: BRAND.logoSrc,
+    shortcut: BRAND.logoSrc,
+    apple: BRAND.logoSrc,
   },
 }
 
@@ -29,7 +44,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="fr">
+    <html lang="fr" data-brand={BRAND_ID} style={brandVars}>
       <body className={`font-sans ${plusJakarta.variable} antialiased`}>
         <ThemeProvider>
           <LanguageProvider>

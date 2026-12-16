@@ -1,4 +1,5 @@
 import { parseBackendError, formatErrorMessage } from './error-utils'
+import { getApiBaseUrl } from './brand'
 
 export interface BulkNetwork {
     uid: string;
@@ -101,7 +102,7 @@ class BulkPaymentService {
     private baseUrl: string;
 
     constructor() {
-        this.baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+        this.baseUrl = getApiBaseUrl();
     }
 
     async getAuthorizedNetworks(accessToken: string): Promise<BulkAuthorizedNetworksResponse> {

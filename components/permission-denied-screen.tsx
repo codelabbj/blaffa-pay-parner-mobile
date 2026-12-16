@@ -73,7 +73,7 @@ export function PermissionDeniedScreen({
             type="button"
             onClick={onNavigateBack}
             className="w-full h-[52px] rounded-[16px] text-[16px] font-bold text-white active:scale-[0.99]"
-            style={{ background: BP.green }}
+            style={{ background: BP.primary }}
           >
             Retour au tableau de bord
           </button>

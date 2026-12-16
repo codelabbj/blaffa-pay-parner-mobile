@@ -1,8 +1,39 @@
 // Betting service for handling betting platform operations
 
 import { parseBackendError, formatErrorMessage } from './error-utils'
+import { BRAND, getApiBaseUrl } from './brand'
 
-const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000'
+const BASE_URL = getApiBaseUrl()
+
+/** Adresses Connect selon le parcours paris de la release (voir BrandConfig.bettingRoute). */
+const TX = `${BASE_URL}/api/payments/betting/user/transactions`
+const BETTING_PATHS =
+  BRAND.bettingRoute === "partner"
+    ? {
+        verify: `${TX}/verify_user_id/`,
+        deposit: `${TX}/create_deposit/`,
+        withdrawal: `${TX}/create_withdrawal/`,
+      }
+    : {
+        verify: `${TX}/mobcash/verify-player/`,
+        deposit: `${TX}/mobcash/deposit/`,
+        withdrawal: `${TX}/mobcash/withdrawal/`,
+      }
+
+/** Réponse verify_user_id (API partenaire) : {UserId, Name, CurrencyId} → format MobCash. */
+function normalizeVerifyResponse(raw: any): VerifyUserIdResponse {
+  if (raw && typeof raw === "object" && "success" in raw && "user" in raw) return raw as VerifyUserIdResponse
+  const userId = Number(raw?.UserId ?? raw?.user_id ?? 0)
+  const name = typeof raw?.Name === "string" ? raw.Name.trim() : undefined
+  return {
+    success: Number.isFinite(userId) && userId > 0,
+    user: {
+      user_id: Number.isFinite(userId) ? userId : 0,
+      name: name || undefined,
+      currency_id: raw?.CurrencyId ?? raw?.currency_id,
+    },
+  }
+}
 
 // ========== Interfaces ==========
 
@@ -64,7 +95,7 @@ export interface BettingTransaction {
   platform_name: string
   transaction_type: 'deposit' | 'withdrawal'
   amount: string
-  status: 'success' | 'pending' | 'failed' | 'cancelled'
+  status: 'success' | 'pending' | 'processing' | 'cancellation_requested' | 'failed' | 'cancelled'
   betting_user_id: string
   withdrawal_code: string | null
   external_transaction_id: string | null
@@ -358,7 +389,7 @@ export const bettingService = {
         : payload.betting_user_id
 
       const response = await fetch(
-        `${BASE_URL}/api/payments/betting/user/transactions/mobcash/deposit/`,
+        BETTING_PATHS.deposit,
         {
           method: 'POST',
           headers: {
@@ -396,7 +427,7 @@ export const bettingService = {
         : payload.betting_user_id
 
       const response = await fetch(
-        `${BASE_URL}/api/payments/betting/user/transactions/mobcash/withdrawal/`,
+        BETTING_PATHS.withdrawal,
         {
           method: 'POST',
           headers: {
@@ -570,7 +601,7 @@ export const bettingService = {
         throw new Error('Invalid betting user ID')
       }
 
-      const response = await fetch(`${BASE_URL}/api/payments/betting/user/transactions/mobcash/verify-player/`, {
+      const response = await fetch(BETTING_PATHS.verify, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${accessToken}`,
@@ -593,7 +624,7 @@ export const bettingService = {
         throw new Error(formattedMessage)
       }
 
-      const data: VerifyUserIdResponse = await response.json()
+      const data: VerifyUserIdResponse = normalizeVerifyResponse(await response.json())
       
       if (!data.success || !data.user || data.user.user_id === 0) {
         throw new Error('Invalid betting user ID')
@@ -615,7 +646,7 @@ export const bettingService = {
     }
 
     try {
-      const response = await fetch("https://api.blaffa.net/blaffa/app_name", {
+      const response = await fetch(BRAND.appNamesUrl, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -639,3 +670,20 @@ export const bettingService = {
   },
 }
 
+
+
+export const CANCEL_EXPIRED_MESSAGE =
+  "Cette transaction ne peut plus être annulée : l'annulation est possible uniquement dans les 30 minutes après la transaction."
+
+/** Message lisible depuis une réponse d'erreur de request_cancellation (délai 30 min inclus). */
+export async function cancellationErrorMessage(response: Response): Promise<string> {
+  let message = "Impossible d'annuler la transaction"
+  try {
+    const err = await response.json()
+    const raw = err?.detail ?? err?.error ?? err?.message ?? err?.non_field_errors ?? err
+    if (Array.isArray(raw)) message = raw.join(" ")
+    else if (typeof raw === "string") message = raw
+  } catch {}
+  if (/30 minutes|délai/i.test(message)) message = CANCEL_EXPIRED_MESSAGE
+  return message
+}

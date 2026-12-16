@@ -13,9 +13,17 @@ import {
   Loader2,
 } from "lucide-react"
 import { useState } from "react"
-import { useAuth } from "@/lib/contexts"
+import { useAuth, useTheme } from "@/lib/contexts"
 import { parseBackendError, formatErrorMessage } from "@/lib/error-utils"
-import { BP, pageBg, formatFcfa } from "@/lib/design"
+import {
+  BP,
+  pageBg,
+  cardBg,
+  textPrimary,
+  borderTone,
+  softSurface,
+  formatFcfa,
+} from "@/lib/design"
 
 interface RechargeScreenProps {
   onNavigateBack: () => void
@@ -34,6 +42,8 @@ export function RechargeScreen({ onNavigateBack, onTransactionSuccess }: Recharg
   const [showSuccessModal, setShowSuccessModal] = useState(false)
 
   const { createRecharge, accountData } = useAuth()
+  const { theme } = useTheme()
+  const isDark = theme === "dark"
 
   const validateAmount = (value: string) => {
     const numericAmount = parseFloat(value.replace(/\s/g, ""))
@@ -86,22 +96,23 @@ export function RechargeScreen({ onNavigateBack, onTransactionSuccess }: Recharg
   }
 
   const balanceLabel =
-    accountData?.formatted_balance ||
-    (accountData?.balance != null ? `${formatFcfa(accountData.balance)} FCFA` : "…")
+    accountData?.balance != null || accountData?.formatted_balance
+      ? `${formatFcfa(accountData.balance ?? accountData.formatted_balance)} FCFA`
+      : "…"
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: pageBg(false) }}>
+    <div className="min-h-screen flex flex-col" style={{ background: pageBg(isDark) }}>
       <div className="px-4 pt-12 pb-4 flex items-center gap-3">
         <button
           type="button"
           onClick={onNavigateBack}
-          className="w-10 h-10 rounded-[12px] flex items-center justify-center bg-white border shrink-0 active:scale-95"
-          style={{ borderColor: BP.border }}
+          className="w-10 h-10 rounded-[12px] flex items-center justify-center border shrink-0 active:scale-95"
+          style={{ background: softSurface(isDark), borderColor: borderTone(isDark) }}
         >
-          <ArrowLeft className="w-5 h-5" style={{ color: BP.text }} />
+          <ArrowLeft className="w-5 h-5" style={{ color: textPrimary(isDark) }} />
         </button>
         <div className="min-w-0">
-          <h1 className="text-[17px] font-extrabold" style={{ color: BP.text }}>
+          <h1 className="text-[17px] font-extrabold" style={{ color: textPrimary(isDark) }}>
             Recharge
           </h1>
           <p className="text-[12px]" style={{ color: BP.muted }}>
@@ -114,7 +125,7 @@ export function RechargeScreen({ onNavigateBack, onTransactionSuccess }: Recharg
         {/* Solde — PDF */}
         <div
           className="rounded-[18px] px-4 py-4 flex items-center gap-3"
-          style={{ background: "rgba(47,107,255,0.10)" }}
+          style={{ background: "rgba(var(--bp-blue-rgb), 0.10)" }}
         >
           <div
             className="w-11 h-11 rounded-[12px] flex items-center justify-center shrink-0"
@@ -123,7 +134,7 @@ export function RechargeScreen({ onNavigateBack, onTransactionSuccess }: Recharg
             <Briefcase className="w-5 h-5" style={{ color: BP.green }} />
           </div>
           <div className="min-w-0">
-            <p className="text-[18px] font-extrabold tabular-nums leading-tight" style={{ color: BP.text }}>
+            <p className="text-[18px] font-extrabold tabular-nums leading-tight" style={{ color: textPrimary(isDark) }}>
               {balanceLabel}
             </p>
             <p className="text-[12px] font-semibold" style={{ color: BP.blue }}>
@@ -133,7 +144,7 @@ export function RechargeScreen({ onNavigateBack, onTransactionSuccess }: Recharg
         </div>
 
         <div className="space-y-2">
-          <p className="text-[13px] font-bold" style={{ color: BP.text }}>
+          <p className="text-[13px] font-bold" style={{ color: textPrimary(isDark) }}>
             💳  Montant de recharge
           </p>
           <div className="relative">
@@ -154,8 +165,12 @@ export function RechargeScreen({ onNavigateBack, onTransactionSuccess }: Recharg
                 setAmount(value)
                 setAmountError(validateAmount(value))
               }}
-              className="w-full h-14 pl-16 pr-4 rounded-[14px] text-lg font-extrabold tabular-nums border outline-none focus:ring-2 focus:ring-[#0E9F6E]/25 bg-white"
-              style={{ borderColor: amountError ? BP.red : BP.border, color: BP.text }}
+              className="w-full h-14 pl-16 pr-4 rounded-[14px] text-lg font-extrabold tabular-nums border outline-none focus:ring-2 focus:ring-[#0E9F6E]/25"
+              style={{
+                background: softSurface(isDark),
+                borderColor: amountError ? BP.red : borderTone(isDark),
+                color: textPrimary(isDark),
+              }}
             />
           </div>
           {amountError && (
@@ -169,7 +184,7 @@ export function RechargeScreen({ onNavigateBack, onTransactionSuccess }: Recharg
         </div>
 
         <div className="space-y-2">
-          <p className="text-[13px] font-bold" style={{ color: BP.text }}>
+          <p className="text-[13px] font-bold" style={{ color: textPrimary(isDark) }}>
             📄  Description de la preuve
           </p>
           <input
@@ -177,8 +192,12 @@ export function RechargeScreen({ onNavigateBack, onTransactionSuccess }: Recharg
             placeholder="Décris ta preuve de recharge"
             value={proofDescription}
             onChange={(e) => setProofDescription(e.target.value)}
-            className="w-full h-14 px-4 rounded-[14px] text-[15px] font-semibold border outline-none focus:ring-2 focus:ring-[#0E9F6E]/25 bg-white"
-            style={{ borderColor: BP.border, color: BP.text }}
+            className="w-full h-14 px-4 rounded-[14px] text-[15px] font-semibold border outline-none focus:ring-2 focus:ring-[#0E9F6E]/25"
+            style={{
+              background: softSurface(isDark),
+              borderColor: borderTone(isDark),
+              color: textPrimary(isDark),
+            }}
           />
         </div>
 
@@ -192,10 +211,10 @@ export function RechargeScreen({ onNavigateBack, onTransactionSuccess }: Recharg
           />
           <label
             htmlFor="proof-upload"
-            className="flex flex-col items-center justify-center gap-2 py-10 border border-dashed rounded-[18px] cursor-pointer active:scale-[0.99] bg-white"
+            className="flex flex-col items-center justify-center gap-2 py-10 border border-dashed rounded-[18px] cursor-pointer active:scale-[0.99]"
             style={{
-              borderColor: proofImage ? BP.green : BP.border,
-              background: proofImage ? "rgba(14,159,110,0.06)" : "#FFFFFF",
+              borderColor: proofImage ? BP.green : borderTone(isDark),
+              background: proofImage ? "rgba(14,159,110,0.06)" : softSurface(isDark),
             }}
           >
             {proofImage ? (
@@ -203,7 +222,7 @@ export function RechargeScreen({ onNavigateBack, onTransactionSuccess }: Recharg
             ) : (
               <ImageIcon className="w-8 h-8" style={{ color: BP.blue }} />
             )}
-            <p className="text-sm font-semibold" style={{ color: BP.text }}>
+            <p className="text-sm font-semibold" style={{ color: textPrimary(isDark) }}>
               {proofImage ? proofImage.name : "Télécharger l'image de preuve"}
             </p>
           </label>
@@ -212,13 +231,13 @@ export function RechargeScreen({ onNavigateBack, onTransactionSuccess }: Recharg
         <ErrorAlert error={error} type="error" title="Recharge échouée" onDismiss={() => setError("")} />
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 z-40 p-4" style={{ background: pageBg(false) }}>
+      <div className="fixed bottom-0 left-0 right-0 z-40 p-4" style={{ background: pageBg(isDark) }}>
         <button
           type="button"
           onClick={handleRecharge}
           disabled={!amount || isProcessing || !!amountError}
           className="w-full h-[52px] rounded-[16px] font-bold text-white flex items-center justify-center gap-2 disabled:opacity-45"
-          style={{ background: BP.green }}
+          style={{ background: BP.primary }}
         >
           {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : <Plus className="w-5 h-5" />}
           Créer la recharge
@@ -236,17 +255,20 @@ export function RechargeScreen({ onNavigateBack, onTransactionSuccess }: Recharg
       {showSuccessModal && (
         <div className="fixed inset-0 z-50 flex items-end justify-center">
           <div className="absolute inset-0 bg-black/50" onClick={() => setShowSuccessModal(false)} />
-          <div className="relative w-full max-w-sm mx-4 mb-8 rounded-t-[24px] bg-white border-t" style={{ borderColor: BP.border }}>
+          <div
+            className="relative w-full max-w-sm mx-4 mb-8 rounded-t-[24px] border-t"
+            style={{ background: cardBg(isDark), borderColor: borderTone(isDark) }}
+          >
             <div className="flex justify-center pt-8 pb-4">
               <div
                 className="w-16 h-16 rounded-full flex items-center justify-center"
-                style={{ background: BP.green }}
+                style={{ background: BP.primary }}
               >
                 <Check className="w-9 h-9 text-white" strokeWidth={3} />
               </div>
             </div>
             <div className="px-6 pb-8 text-center">
-              <h2 className="text-xl font-extrabold mb-1" style={{ color: BP.text }}>
+              <h2 className="text-xl font-extrabold mb-1" style={{ color: textPrimary(isDark) }}>
                 Recharge créée
               </h2>
               <p className="text-sm" style={{ color: BP.muted }}>

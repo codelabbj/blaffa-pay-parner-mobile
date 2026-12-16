@@ -9,7 +9,7 @@ import { useTheme } from "@/lib/contexts"
 import { useTranslation } from "@/lib/contexts"
 import { useAuth } from "@/lib/contexts"
 import { parseBackendError, formatErrorMessage } from "@/lib/error-utils"
-import { BP, pageBg, cardBg, textPrimary } from "@/lib/design"
+import { BP, pageBg, cardBg, textPrimary, formatFcfa } from "@/lib/design"
 import { PhoneCountryInput } from "@/components/ui/phone-country-input"
 
 interface WithdrawScreenProps {
@@ -188,7 +188,7 @@ export function WithdrawScreen({ onNavigateBack, onTransactionSuccess }: Withdra
   }, [])
 
   const stepDot = (active: boolean) => ({
-    background: active ? BP.green : isDark ? "#243147" : BP.border,
+    background: active ? BP.primary : isDark ? "#243147" : BP.border,
   })
 
   const networkImageUrl = (image?: string) =>
@@ -319,7 +319,7 @@ export function WithdrawScreen({ onNavigateBack, onTransactionSuccess }: Withdra
                 <div className="flex items-center gap-3">
                   <div
                     className="w-10 h-10 rounded-[12px] flex items-center justify-center"
-                    style={{ background: "rgba(47,107,255,0.12)" }}
+                    style={{ background: "rgba(var(--bp-blue-rgb), 0.12)" }}
                   >
                     <Wallet className="w-5 h-5" style={{ color: BP.blue }} />
                   </div>
@@ -333,7 +333,7 @@ export function WithdrawScreen({ onNavigateBack, onTransactionSuccess }: Withdra
                   </div>
                 </div>
                 <p className="text-lg font-extrabold tabular-nums" style={{ color: textPrimary(isDark) }}>
-                  {accountData.balance ? `${accountData.balance.toLocaleString()} FCFA` : "0 FCFA"}
+                  {accountData.balance != null ? `${formatFcfa(accountData.balance)} FCFA` : "0 FCFA"}
                 </p>
               </div>
             )}
@@ -468,7 +468,7 @@ export function WithdrawScreen({ onNavigateBack, onTransactionSuccess }: Withdra
             style={{ background: cardBg(isDark), borderColor: isDark ? "#243147" : BP.border }}
           >
             <div className="flex justify-center pt-8 pb-4">
-              <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: BP.green }}>
+              <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: BP.primary }}>
                 <Check className="w-9 h-9 text-white" strokeWidth={3} />
               </div>
             </div>

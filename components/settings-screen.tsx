@@ -19,6 +19,10 @@ import {
   getStoredNickname,
   toPublicHandle,
   pageBg,
+  cardBg,
+  textPrimary,
+  borderTone,
+  softSurface,
 } from "@/lib/design"
 
 interface SettingsScreenProps {
@@ -32,6 +36,7 @@ export function SettingsScreen({ onNavigateBack, onNavigateToProfile, onLogout }
   const { language, setLanguage, t } = useTranslation()
   const { theme, setTheme } = useTheme()
   const { user } = useAuth()
+  const isDark = theme === "dark"
 
   const [nickname, setNickname] = useState("")
 
@@ -48,17 +53,17 @@ export function SettingsScreen({ onNavigateBack, onNavigateToProfile, onLogout }
   const handleThemeToggle = () => setTheme(theme === "light" ? "dark" : "light")
 
   return (
-    <div className="min-h-screen" style={{ background: pageBg(false) }}>
+    <div className="min-h-screen" style={{ background: pageBg(isDark) }}>
       <div className="px-4 pt-12 pb-4 flex items-center gap-3">
         <button
           onClick={onNavigateBack}
-          className="w-10 h-10 rounded-[12px] flex items-center justify-center bg-white border"
-          style={{ borderColor: BP.border }}
+          className="w-10 h-10 rounded-[12px] flex items-center justify-center border"
+          style={{ background: softSurface(isDark), borderColor: borderTone(isDark) }}
         >
-          <ArrowLeft className="w-5 h-5" style={{ color: BP.text }} />
+          <ArrowLeft className="w-5 h-5" style={{ color: textPrimary(isDark) }} />
         </button>
         <div>
-          <h1 className="text-[17px] font-extrabold" style={{ color: BP.text }}>
+          <h1 className="text-[17px] font-extrabold" style={{ color: textPrimary(isDark) }}>
             {t("settings.title")}
           </h1>
           <p className="text-[12px]" style={{ color: BP.muted }}>
@@ -86,12 +91,12 @@ export function SettingsScreen({ onNavigateBack, onNavigateToProfile, onLogout }
             <div
               className="h-12 px-3.5 rounded-[14px] flex items-center justify-between"
               style={{
-                background: "#F3F6FB",
-                color: BP.text,
-                boxShadow: "0 2px 10px rgba(14,26,46,0.04)",
+                background: softSurface(isDark),
+                color: textPrimary(isDark),
+                boxShadow: isDark ? "none" : "0 2px 10px rgba(14,26,46,0.04)",
               }}
             >
-              <span className="text-[17px] font-extrabold" style={{ color: BP.text }}>
+              <span className="text-[17px] font-extrabold" style={{ color: textPrimary(isDark) }}>
                 {nickname || t("settings.nicknamePlaceholder")}
               </span>
               <Tag className="w-4 h-4" style={{ color: BP.muted }} />
@@ -103,10 +108,14 @@ export function SettingsScreen({ onNavigateBack, onNavigateToProfile, onLogout }
         </div>
 
         <div
-          className="overflow-hidden rounded-[18px] border bg-white"
-          style={{ borderColor: BP.border, boxShadow: "0 4px 16px rgba(14,26,46,0.04)" }}
+          className="overflow-hidden rounded-[18px] border"
+          style={{
+            background: cardBg(isDark),
+            borderColor: borderTone(isDark),
+            boxShadow: isDark ? "none" : "0 4px 16px rgba(14,26,46,0.04)",
+          }}
         >
-          <div className="px-4 py-3 border-b" style={{ borderColor: BP.border }}>
+          <div className="px-4 py-3 border-b" style={{ borderColor: borderTone(isDark) }}>
             <p className="text-xs font-bold uppercase tracking-wider" style={{ color: BP.muted }}>
               {t("settings.account.title")}
             </p>
@@ -115,6 +124,7 @@ export function SettingsScreen({ onNavigateBack, onNavigateToProfile, onLogout }
             </p>
           </div>
           <SettingsItem
+            isDark={isDark}
             icon={<User className="w-5 h-5" />}
             title={t("settings.account.profile")}
             subtitle={t("settings.account.profileSubtitle")}
@@ -124,10 +134,14 @@ export function SettingsScreen({ onNavigateBack, onNavigateToProfile, onLogout }
         </div>
 
         <div
-          className="overflow-hidden rounded-[18px] border bg-white"
-          style={{ borderColor: BP.border, boxShadow: "0 4px 16px rgba(14,26,46,0.04)" }}
+          className="overflow-hidden rounded-[18px] border"
+          style={{
+            background: cardBg(isDark),
+            borderColor: borderTone(isDark),
+            boxShadow: isDark ? "none" : "0 4px 16px rgba(14,26,46,0.04)",
+          }}
         >
-          <div className="px-4 py-3 border-b" style={{ borderColor: BP.border }}>
+          <div className="px-4 py-3 border-b" style={{ borderColor: borderTone(isDark) }}>
             <p className="text-xs font-bold uppercase tracking-wider" style={{ color: BP.muted }}>
               {t("settings.preferences.title")}
             </p>
@@ -136,6 +150,7 @@ export function SettingsScreen({ onNavigateBack, onNavigateToProfile, onLogout }
             </p>
           </div>
           <SettingsItem
+            isDark={isDark}
             icon={<Languages className="w-5 h-5" />}
             title={t("settings.account.language")}
             subtitle={language === "en" ? t("english") : t("french")}
@@ -145,6 +160,7 @@ export function SettingsScreen({ onNavigateBack, onNavigateToProfile, onLogout }
             onButtonClick={handleLanguageToggle}
           />
           <SettingsItem
+            isDark={isDark}
             icon={theme === "dark" ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
             title={t("settings.account.theme")}
             subtitle={theme === "light" ? t("settings.account.lightTheme") : t("settings.account.darkTheme")}
@@ -155,7 +171,7 @@ export function SettingsScreen({ onNavigateBack, onNavigateToProfile, onLogout }
         </div>
       </div>
 
-      <div className="fixed bottom-0 left-0 right-0 p-4" style={{ background: pageBg(false) }}>
+      <div className="fixed bottom-0 left-0 right-0 p-4" style={{ background: pageBg(isDark) }}>
         <button
           onClick={onLogout}
           className="w-full h-[52px] rounded-[16px] font-bold text-white flex items-center justify-center gap-2"
@@ -170,6 +186,7 @@ export function SettingsScreen({ onNavigateBack, onNavigateToProfile, onLogout }
 }
 
 interface SettingsItemProps {
+  isDark: boolean
   icon: React.ReactNode
   title: string
   subtitle: string
@@ -184,6 +201,7 @@ interface SettingsItemProps {
 }
 
 function SettingsItem({
+  isDark,
   icon,
   title,
   subtitle,
@@ -210,7 +228,7 @@ function SettingsItem({
           {icon}
         </div>
         <div>
-          <p className="font-bold text-sm" style={{ color: BP.text }}>
+          <p className="font-bold text-sm" style={{ color: textPrimary(isDark) }}>
             {title}
           </p>
           <p className="text-xs mt-0.5" style={{ color: BP.muted }}>
@@ -223,7 +241,7 @@ function SettingsItem({
           <Switch
             checked={toggleValue}
             onCheckedChange={() => onToggleChange?.()}
-            className="data-[state=checked]:bg-[#0E9F6E]"
+            className="data-[state=checked]:bg-[var(--bp-primary)]"
           />
         )}
         {showButton && (

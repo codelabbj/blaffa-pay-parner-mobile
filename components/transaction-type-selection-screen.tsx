@@ -66,7 +66,7 @@ export function TransactionTypeSelectionScreen({
         onSelectMobileMoney()
       },
       icon: Smartphone,
-      iconBg: "rgba(47, 107, 255, 0.14)",
+      iconBg: "rgba(var(--bp-blue-rgb), 0.14)",
       iconColor: BP.blue,
       title: "Mobile Money",
       description: isDeposit
@@ -193,7 +193,7 @@ export function TransactionTypeSelectionScreen({
               <div className="flex items-start gap-3">
                 <div
                   className="w-14 h-14 rounded-[16px] flex items-center justify-center shrink-0"
-                  style={{ background: "rgba(47, 107, 255, 0.14)" }}
+                  style={{ background: "rgba(var(--bp-blue-rgb), 0.14)" }}
                 >
                   <FileSpreadsheet className="w-7 h-7" style={{ color: BP.blue }} />
                 </div>
@@ -213,7 +213,7 @@ export function TransactionTypeSelectionScreen({
                     </span>
                     <span
                       className="text-[11px] font-bold px-2.5 py-1 rounded-full"
-                      style={{ background: "rgba(47, 107, 255, 0.12)", color: BP.blue }}
+                      style={{ background: "rgba(var(--bp-blue-rgb), 0.12)", color: BP.blue }}
                     >
                       Import Excel
                     </span>

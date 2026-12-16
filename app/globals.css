@@ -17,70 +17,77 @@
   --bp-border: #E6ECF4;
   --bp-violet: #7C3AED;
   --bp-radius: 18px;
+  /* Couleurs de release : valeurs Blaffa ici, surchargées par la marque sur <html> (layout). */
+  --bp-blue-rgb: 47, 107, 255;
+  --bp-primary: #0E9F6E;
+  --bp-primary-hover: #0C8A5F;
+  --bp-primary-rgb: 14, 159, 110;
+  --bp-navy-hover: #152238;
+  --bp-dark-bg: #0A1220;
 
-  --background: #EEF2F8;
+  --background: var(--bp-bg);
   --foreground: #0F1B2D;
   --card: #FFFFFF;
   --card-foreground: #0F1B2D;
   --popover: #FFFFFF;
   --popover-foreground: #0F1B2D;
-  --primary: #0E9F6E;
+  --primary: var(--bp-primary);
   --primary-foreground: #FFFFFF;
-  --secondary: #2F6BFF;
+  --secondary: var(--bp-blue);
   --secondary-foreground: #FFFFFF;
-  --muted: #EEF2F8;
+  --muted: var(--bp-bg);
   --muted-foreground: #74839A;
-  --accent: #2F6BFF;
+  --accent: var(--bp-blue);
   --accent-foreground: #FFFFFF;
   --destructive: #E5484D;
   --destructive-foreground: #FFFFFF;
   --border: #E6ECF4;
   --input: #FFFFFF;
-  --ring: rgba(14, 159, 110, 0.35);
+  --ring: rgba(var(--bp-primary-rgb), 0.35);
   --chart-1: #0E9F6E;
-  --chart-2: #2F6BFF;
+  --chart-2: var(--bp-blue);
   --chart-3: #C77A08;
   --chart-4: #E5484D;
   --chart-5: #7C3AED;
   --radius: 1.125rem;
-  --sidebar: #0E1A2E;
+  --sidebar: var(--bp-navy);
   --sidebar-foreground: #FFFFFF;
-  --sidebar-primary: #0E9F6E;
+  --sidebar-primary: var(--bp-primary);
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #2F6BFF;
+  --sidebar-accent: var(--bp-blue);
   --sidebar-accent-foreground: #FFFFFF;
   --sidebar-border: rgba(255, 255, 255, 0.08);
-  --sidebar-ring: rgba(47, 107, 255, 0.3);
+  --sidebar-ring: rgba(var(--bp-blue-rgb), 0.3);
 }
 
 .dark {
-  --background: #0A1220;
+  --background: var(--bp-dark-bg);
   --foreground: #F3F6FB;
   --card: #121C2E;
   --card-foreground: #F3F6FB;
   --popover: #121C2E;
   --popover-foreground: #F3F6FB;
-  --primary: #0E9F6E;
+  --primary: var(--bp-primary);
   --primary-foreground: #FFFFFF;
-  --secondary: #2F6BFF;
+  --secondary: var(--bp-blue);
   --secondary-foreground: #FFFFFF;
   --muted: #1A2436;
   --muted-foreground: #9AA8BC;
-  --accent: #2F6BFF;
+  --accent: var(--bp-blue);
   --accent-foreground: #FFFFFF;
   --destructive: #E5484D;
   --destructive-foreground: #FFFFFF;
   --border: #243147;
   --input: #1A2436;
-  --ring: rgba(14, 159, 110, 0.4);
-  --sidebar: #0A1220;
+  --ring: rgba(var(--bp-primary-rgb), 0.4);
+  --sidebar: var(--bp-dark-bg);
   --sidebar-foreground: #F3F6FB;
-  --sidebar-primary: #0E9F6E;
+  --sidebar-primary: var(--bp-primary);
   --sidebar-primary-foreground: #FFFFFF;
-  --sidebar-accent: #2F6BFF;
+  --sidebar-accent: var(--bp-blue);
   --sidebar-accent-foreground: #FFFFFF;
   --sidebar-border: #243147;
-  --sidebar-ring: rgba(47, 107, 255, 0.3);
+  --sidebar-ring: rgba(var(--bp-blue-rgb), 0.3);
 }
 
 @theme inline {
@@ -158,8 +165,8 @@
   color: #0E9F6E;
 }
 .bp-pill-sent {
-  background: rgba(47, 107, 255, 0.12);
-  color: #2F6BFF;
+  background: rgba(var(--bp-blue-rgb), 0.12);
+  color: var(--bp-blue);
 }
 .bp-pill-pending {
   background: rgba(199, 122, 8, 0.12);
@@ -178,17 +185,17 @@
 }
 
 .bp-btn-primary {
-  background: #0E9F6E;
+  background: var(--bp-primary);
   color: #fff;
   border-radius: 14px;
   min-height: 48px;
   font-weight: 700;
 }
 .bp-btn-primary:hover {
-  background: #0c8a5f;
+  background: var(--bp-primary-hover);
 }
 .bp-btn-secondary {
-  background: #2F6BFF;
+  background: var(--bp-blue);
   color: #fff;
   border-radius: 14px;
   min-height: 48px;

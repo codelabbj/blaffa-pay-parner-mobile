@@ -1,9 +1,12 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { SplashScreen as CapSplashScreen } from "@capacitor/splash-screen"
 import { SplashScreen } from "@/components/splash-screen"
+import { BRAND } from "@/lib/brand"
 import { LoginScreen } from "@/components/login-screen"
+import { TwoFactorScreen } from "@/components/two-factor-screen"
+import { authService } from "@/lib/auth"
 import { NicknameSetupScreen } from "@/components/nickname-setup-screen"
 import { DashboardScreen } from "@/components/dashboard-screen"
 import { DepositScreen } from "@/components/deposit-screen"
@@ -28,6 +31,7 @@ import { useTheme } from "@/lib/contexts"
 import { useAuth } from "@/lib/contexts"
 import { mobileBackButtonHandler } from "@/lib/mobile-back-button"
 import { getStoredNickname } from "@/lib/design"
+import { setupPartnerPush } from "@/lib/native-push"
 
 import { Toaster } from "@/components/ui/toaster"
 
@@ -40,6 +44,8 @@ export default function Home() {
   const [bulkPaymentInitialView, setBulkPaymentInitialView] = useState<"create" | "history">("create")
   const { theme } = useTheme()
   const { isAuthenticated, isAuthChecking, logout, user, refreshAccountData, refreshTransactions, refreshRecharges, refreshBootstrap } = useAuth()
+  // Double authentification exigée par Connect pour l'app partenaire.
+  const [twoFactor, setTwoFactor] = useState<"unknown" | "ok" | "setup">("unknown")
 
   const goAfterAuth = (uid?: string) => {
     if (!getStoredNickname(uid)) {
@@ -72,6 +78,7 @@ export default function Home() {
   }
 
   const handleLogout = () => {
+    setTwoFactor("unknown")
     logout()
     setCurrentScreen("login")
     setNavigationHistory([])
@@ -118,6 +125,36 @@ export default function Home() {
     setCurrentScreen("permission-denied")
   }
 
+  // 2FA : à chaque session (connexion ou ouverture de l'app), activation imposée si besoin.
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setTwoFactor("unknown")
+      return
+    }
+    if (isAuthChecking || twoFactor !== "unknown") return
+    let cancelled = false
+    authService
+      .twoFactorStatus()
+      .then((st) => {
+        if (cancelled) return
+        if (st?.totp_setup_required) {
+          setTwoFactor("setup")
+        } else if (st?.two_factor_required && !st.mfa) {
+          // 2FA déjà actif mais session ouverte sans le code : reconnexion avec le code.
+          handleLogout()
+        } else {
+          setTwoFactor("ok")
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setTwoFactor("ok") // réseau : Connect bloque de toute façon sans 2FA
+      })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated, isAuthChecking, twoFactor])
+
   // Handle authentication state changes — only gate splash/login → app
   useEffect(() => {
     if (isAuthChecking || !splashCompleted) return
@@ -136,6 +173,20 @@ export default function Home() {
       return "nickname-setup"
     })
   }, [isAuthenticated, isAuthChecking, splashCompleted, user?.uid])
+
+  const currentScreenRef = useRef(currentScreen)
+  currentScreenRef.current = currentScreen
+
+  // Push FCM après login (APK native)
+  useEffect(() => {
+    if (!isAuthenticated || isAuthChecking) return
+    void setupPartnerPush({
+      navigate: (screen) => {
+        setNavigationHistory((prev) => [...prev, currentScreenRef.current])
+        setCurrentScreen(screen as typeof currentScreenRef.current)
+      },
+    })
+  }, [isAuthenticated, isAuthChecking])
 
   // Handle mobile hardware back button
   useEffect(() => {
@@ -177,6 +228,22 @@ export default function Home() {
     return <LoginScreen onLogin={handleLogin} />
   }
 
+  if (isAuthenticated && twoFactor === "unknown") {
+    return <SplashScreen onComplete={handleSplashComplete} isReady={false} />
+  }
+
+  if (isAuthenticated && twoFactor === "setup") {
+    return (
+      <TwoFactorScreen
+        onDone={() => {
+          setTwoFactor("ok")
+          void handleTransactionSuccess()
+        }}
+        onLogout={handleLogout}
+      />
+    )
+  }
+
   if (isAuthenticated && currentScreen === "nickname-setup") {
     return (
       <NicknameSetupScreen
@@ -190,7 +257,7 @@ export default function Home() {
 
   return (
     <ErrorBoundary>
-      <div className={`min-h-screen transition-colors duration-300 ${theme === "dark" ? "bg-[#0A1220]" : "bg-[#EEF2F8]"}`}>
+      <div className={`min-h-screen transition-colors duration-300 ${theme === "dark" ? "bg-[var(--bp-dark-bg)]" : "bg-[var(--bp-bg)]"}`}>
         {/* Mobile-First Layout Structure */}
         <div className="flex flex-col min-h-screen">
           {/* Top Bar - Only show when authenticated */}
@@ -206,7 +273,7 @@ export default function Home() {
                     ? "bg-gradient-to-br from-blue-500 to-purple-600" 
                     : "bg-gradient-to-br from-blue-500 to-purple-600"
                 } flex items-center justify-center`}>
-                  <img src="/logo.png" alt="BlaffaPay" className="w-5 h-5" />
+                  <img src={BRAND.logoSrc} alt={BRAND.name} className="w-5 h-5 object-contain" />
                 </div>
                 <div>
                   <h2 className={`text-lg font-semibold ${

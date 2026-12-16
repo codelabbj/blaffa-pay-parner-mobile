@@ -52,6 +52,7 @@ import * as XLSX from 'xlsx'
 interface BulkPaymentScreenProps {
     onNavigateBack: () => void
     initialView?: "create" | "history"
+    hideBackButton?: boolean
 }
 
 interface RowErrors {
@@ -70,7 +71,7 @@ interface RowData {
     errors: RowErrors
 }
 
-export function BulkPaymentScreen({ onNavigateBack, initialView = "create" }: BulkPaymentScreenProps) {
+export function BulkPaymentScreen({ onNavigateBack, initialView = "create", hideBackButton = false }: BulkPaymentScreenProps) {
     const [view, setView] = useState<"create" | "history" | "ledger">(initialView)
     const { theme } = useTheme()
     const { t } = useTranslation()
@@ -430,7 +431,7 @@ export function BulkPaymentScreen({ onNavigateBack, initialView = "create" }: Bu
                 className="flex flex-col items-center justify-center min-h-screen"
                 style={{ background: pageBg(isDark) }}
             >
-                <Loader2 className="w-8 h-8 animate-spin mb-2" style={{ color: BP.green }} />
+                <Loader2 className="w-8 h-8 animate-spin mb-2" style={{ color: BP.primary }} />
                 <p className="text-sm" style={{ color: BP.muted }}>
                     Vérification des accès...
                 </p>
@@ -472,7 +473,7 @@ export function BulkPaymentScreen({ onNavigateBack, initialView = "create" }: Bu
                         type="button"
                         onClick={onNavigateBack}
                         className="w-full max-w-xs h-[52px] rounded-[16px] font-bold text-white"
-                        style={{ background: BP.green }}
+                        style={{ background: BP.primary }}
                     >
                         Retour au dashboard
                     </button>
@@ -492,14 +493,16 @@ export function BulkPaymentScreen({ onNavigateBack, initialView = "create" }: Bu
                 style={{ background: pageBg(isDark), borderColor: isDark ? "#243147" : BP.border }}
             >
                 <div className="flex items-center gap-3">
-                    <button
-                        type="button"
-                        onClick={onNavigateBack}
-                        className="w-10 h-10 rounded-[12px] flex items-center justify-center border shrink-0"
-                        style={{ background: cardBg(isDark), borderColor: isDark ? "#243147" : BP.border }}
-                    >
-                        <ArrowLeft className="w-5 h-5" style={{ color: textPrimary(isDark) }} />
-                    </button>
+                    {!hideBackButton && (
+                        <button
+                            type="button"
+                            onClick={onNavigateBack}
+                            className="w-10 h-10 rounded-[12px] flex items-center justify-center border shrink-0"
+                            style={{ background: cardBg(isDark), borderColor: isDark ? "#243147" : BP.border }}
+                        >
+                            <ArrowLeft className="w-5 h-5" style={{ color: textPrimary(isDark) }} />
+                        </button>
+                    )}
                     <div>
                         <h1 className="text-[17px] font-extrabold">Paiement groupé</h1>
                         <p className="text-[11px]" style={{ color: BP.muted }}>
@@ -551,7 +554,7 @@ export function BulkPaymentScreen({ onNavigateBack, initialView = "create" }: Bu
                                     <div className="flex items-center gap-3">
                                         <div
                                             className="w-10 h-10 rounded-[12px] flex items-center justify-center"
-                                            style={{ background: "rgba(47,107,255,0.12)" }}
+                                            style={{ background: "rgba(var(--bp-blue-rgb), 0.12)" }}
                                         >
                                             <FileSpreadsheet className="w-5 h-5" style={{ color: BP.blue }} />
                                         </div>
@@ -975,7 +978,7 @@ export function BulkPaymentScreen({ onNavigateBack, initialView = "create" }: Bu
                                         style={{
                                             width: `${selectedHistoryItem.progress_percent}%`,
                                             ...(selectedHistoryItem.status !== "completed" && selectedHistoryItem.status !== "failed"
-                                                ? { background: BP.green }
+                                                ? { background: BP.primary }
                                                 : {}),
                                         }}
                                     />
@@ -1009,7 +1012,7 @@ export function BulkPaymentScreen({ onNavigateBack, initialView = "create" }: Bu
                                                     </div>
                                                 </div>
                                                 <div className="text-right">
-                                                    <p className="font-black text-sm">{item.formatted_amount}</p>
+                                                    <p className="font-black text-sm">{formatNumberWithSpaces(item.amount ?? item.formatted_amount)} FCFA</p>
                                                     <div className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${item.status === 'success' ? 'bg-emerald-500/10 text-emerald-500' :
                                                         item.status === 'failed' ? 'bg-red-500/10 text-red-500' :
                                                             'bg-amber-500/10 text-amber-500'
@@ -1082,7 +1085,7 @@ export function BulkPaymentScreen({ onNavigateBack, initialView = "create" }: Bu
                             disabled={totalCount === 0}
                             onClick={handleSubmit}
                             className="px-8 rounded-[16px] h-12 text-white font-bold inline-flex items-center gap-2 disabled:opacity-45"
-                            style={{ background: BP.green }}
+                            style={{ background: BP.primary }}
                         >
                             Suivant
                             <ChevronRight className="w-4 h-4" />
@@ -1140,7 +1143,7 @@ export function BulkPaymentScreen({ onNavigateBack, initialView = "create" }: Bu
                         <Button
                             disabled={isSubmitting}
                             onClick={confirmSubmit}
-                            className="rounded-xl h-11 bg-[#0E9F6E] hover:bg-[#0c8a5f] text-white font-bold"
+                            className="rounded-xl h-11 bg-[var(--bp-primary)] hover:bg-[var(--bp-primary-hover)] text-white font-bold"
                         >
                             {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Lancer le traitement"}
                         </Button>

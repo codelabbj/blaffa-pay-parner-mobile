@@ -1,6 +1,7 @@
 // Transaction creation service
 
 import { parseBackendError, formatErrorMessage } from './error-utils'
+import { getApiBaseUrl } from './brand'
 
 export interface CreateTransactionPayload {
   type: "deposit" | "withdrawal";
@@ -28,7 +29,7 @@ class CreateTransactionService {
   private baseUrl: string;
 
   constructor() {
-    this.baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+    this.baseUrl = getApiBaseUrl();
   }
 
   // Create a new transaction

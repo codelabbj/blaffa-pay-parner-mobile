@@ -29,8 +29,17 @@ import { type PartnerV2ActivityItem } from "@/lib/partner-v2"
 import { TransactionTypeSelectionScreen } from "@/components/transaction-type-selection-screen"
 import { TransactionDetailsModal } from "@/components/transaction-details-modal"
 import { usePermission } from "@/hooks/use-permission"
-import { bettingService } from "@/lib/betting"
-import { BP, formatFcfa, statusPillClass } from "@/lib/design"
+import { bettingService, cancellationErrorMessage } from "@/lib/betting"
+import { BRAND } from "@/lib/brand"
+import {
+  BP,
+  formatFcfa,
+  statusPillClass,
+  pageBg,
+  cardBg,
+  textPrimary,
+  borderTone,
+} from "@/lib/design"
 
 interface DashboardScreenProps {
   onNavigateToSettings: () => void
@@ -77,21 +86,14 @@ export function DashboardScreen({
   const [showTransactionDetails, setShowTransactionDetails] = useState(false)
   const [monthCommission, setMonthCommission] = useState<string | null>(null)
 
-  const { theme, setTheme } = useTheme()
+  const { theme } = useTheme()
+  const isDark = theme === "dark"
   const { t } = useTranslation()
   const { user, accountData, activity, refreshBootstrap } = useAuth()
   const { toast } = useToast()
   const canMomo = usePermission("can_process_momo")
   const canMobcash = usePermission("can_process_mobcash")
   const canBulk = usePermission("can_process_bulk_payment")
-
-  // Accueil PDF = clair. Si dark stocké, on bascule en light pour coller au design livré.
-  useEffect(() => {
-    if (theme === "dark") {
-      // ne pas forcer silencieusement en boucle si l'utilisateur a choisi dark dans réglages —
-      // mais le rendu de CET écran reste calé PDF clair (bg BP.bg).
-    }
-  }, [theme])
 
   const decorateActivityItem = (item: PartnerV2ActivityItem) => ({
     ...item,
@@ -168,7 +170,7 @@ export function DashboardScreen({
         body: JSON.stringify({ reason: "Client changed mind - explicit request" }),
       }
     )
-    if (!response.ok) throw new Error("Failed to request cancellation")
+    if (!response.ok) throw new Error(await cancellationErrorMessage(response))
     await loadRecentHistory()
   }
 
@@ -236,13 +238,13 @@ export function DashboardScreen({
   const menuIcons: { label: string; icon: React.ReactNode; bg: string; color: string; onClick: () => void }[] = [
     { label: "Transactions", icon: <ArrowUpRight className="w-4 h-4" />, bg: "rgba(14,159,110,0.12)", color: BP.green, onClick: onNavigateToTransactionHistory },
     { label: "Recharges", icon: <Zap className="w-4 h-4" />, bg: "rgba(199,122,8,0.12)", color: BP.amber, onClick: onNavigateToRechargeHistory },
-    { label: "Transferts", icon: <Send className="w-4 h-4" />, bg: "rgba(47,107,255,0.12)", color: BP.blue, onClick: onNavigateToTransferHistory },
+    { label: "Transferts", icon: <Send className="w-4 h-4" />, bg: "rgba(var(--bp-blue-rgb), 0.12)", color: BP.blue, onClick: onNavigateToTransferHistory },
     { label: "Paris", icon: <Target className="w-4 h-4" />, bg: "rgba(229,72,77,0.12)", color: BP.red, onClick: onNavigateToBettingTransactions },
-    { label: "Dépôts", icon: <Receipt className="w-4 h-4" />, bg: "rgba(47,107,255,0.12)", color: BP.blue, onClick: () => onNavigateToBulkPayment("history") },
+    { label: "Dépôts", icon: <Receipt className="w-4 h-4" />, bg: "rgba(var(--bp-blue-rgb), 0.12)", color: BP.blue, onClick: () => onNavigateToBulkPayment("history") },
   ]
 
   return (
-    <div className="min-h-screen" style={{ background: BP.bg }}>
+    <div className="min-h-screen" style={{ background: pageBg(isDark) }}>
       {/* En-tête navy — PDF */}
       <div className="relative pb-16" style={{ background: BP.navy }}>
         <div className="px-4 pt-12 pb-5">
@@ -289,8 +291,9 @@ export function DashboardScreen({
             Solde total
           </p>
           <p className="text-[30px] font-extrabold text-white tabular-nums leading-none mb-5">
-            {accountData?.formatted_balance ||
-              (accountData?.balance != null ? `${formatFcfa(accountData.balance)} FCFA` : "…")}
+            {accountData?.balance != null || accountData?.formatted_balance
+              ? `${formatFcfa(accountData.balance ?? accountData.formatted_balance)} FCFA`
+              : "…"}
           </p>
 
           {/* Commission — carte teal sombre + % */}
@@ -322,7 +325,7 @@ export function DashboardScreen({
         <div className="grid grid-cols-3 gap-3">
           {[
             { label: "Dépôt", onClick: openDeposit, color: BP.green, bg: "rgba(14,159,110,0.12)", Icon: Plus },
-            { label: "Retrait", onClick: openWithdraw, color: BP.blue, bg: "rgba(47,107,255,0.12)", Icon: Minus },
+            { label: "Retrait", onClick: openWithdraw, color: BP.blue, bg: "rgba(var(--bp-blue-rgb), 0.12)", Icon: Minus },
             { label: "Transfert", onClick: onNavigateToTransfer, color: BP.violet, bg: "rgba(124,58,237,0.12)", Icon: Send },
           ].map((a) => (
             <button
@@ -331,9 +334,9 @@ export function DashboardScreen({
               onClick={a.onClick}
               className="flex flex-col items-center gap-2.5 py-4 px-2 rounded-[18px] border active:scale-[0.98] transition"
               style={{
-                background: BP.card,
-                borderColor: BP.border,
-                boxShadow: "0 8px 24px rgba(14,26,46,0.06)",
+                background: cardBg(isDark),
+                borderColor: borderTone(isDark),
+                boxShadow: isDark ? "none" : "0 8px 24px rgba(14,26,46,0.06)",
               }}
             >
               <div
@@ -342,7 +345,7 @@ export function DashboardScreen({
               >
                 <a.Icon className="w-5 h-5" strokeWidth={2.5} />
               </div>
-              <span className="text-[13px] font-bold" style={{ color: BP.text }}>
+              <span className="text-[13px] font-bold" style={{ color: textPrimary(isDark) }}>
                 {a.label}
               </span>
             </button>
@@ -353,7 +356,7 @@ export function DashboardScreen({
       {/* Activité récente */}
       <div className="px-4 pb-24">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-[16px] font-extrabold" style={{ color: BP.text }}>
+          <h2 className="text-[16px] font-extrabold" style={{ color: textPrimary(isDark) }}>
             Activité récente
           </h2>
           <button onClick={handleRefresh} disabled={isRefreshing} className="p-2" style={{ color: BP.muted }}>
@@ -377,9 +380,9 @@ export function DashboardScreen({
                 }}
                 className="w-full text-left p-3.5 rounded-[18px] border active:scale-[0.99] transition"
                 style={{
-                  background: BP.card,
-                  borderColor: BP.border,
-                  boxShadow: "0 4px 16px rgba(14,26,46,0.04)",
+                  background: cardBg(isDark),
+                  borderColor: borderTone(isDark),
+                  boxShadow: isDark ? "none" : "0 4px 16px rgba(14,26,46,0.04)",
                 }}
               >
                 <div className="flex items-start gap-3">
@@ -395,7 +398,7 @@ export function DashboardScreen({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-bold truncate text-[14px]" style={{ color: BP.text }}>
+                        <p className="font-bold truncate text-[14px]" style={{ color: textPrimary(isDark) }}>
                           {activityTitle(item)}
                         </p>
                         <p className="text-[12px] truncate mt-0.5" style={{ color: BP.muted }}>
@@ -442,10 +445,10 @@ export function DashboardScreen({
           ) : (
             <div
               className="py-12 text-center rounded-[18px] border"
-              style={{ background: BP.card, borderColor: BP.border }}
+              style={{ background: cardBg(isDark), borderColor: borderTone(isDark) }}
             >
               <History className="w-8 h-8 mx-auto mb-3" style={{ color: BP.muted }} />
-              <p className="text-sm font-semibold" style={{ color: BP.text }}>
+              <p className="text-sm font-semibold" style={{ color: textPrimary(isDark) }}>
                 Aucune activité récente
               </p>
             </div>
@@ -457,19 +460,21 @@ export function DashboardScreen({
       <div className={`fixed inset-0 z-50 transition-all duration-300 ${sidebarOpen ? "opacity-100 visible" : "opacity-0 invisible"}`}>
         <div className="absolute inset-0 bg-black/50" onClick={() => setSidebarOpen(false)} />
         <div
-          className={`absolute inset-y-0 left-0 w-[82vw] max-w-sm flex flex-col bg-white shadow-2xl transition-transform duration-300 ${
+          className={`absolute inset-y-0 left-0 w-[82vw] max-w-sm flex flex-col shadow-2xl transition-transform duration-300 ${
             sidebarOpen ? "translate-x-0" : "-translate-x-full"
           }`}
+          style={{ background: cardBg(isDark) }}
         >
           <div className="flex items-center gap-3 px-4 pt-12 pb-5" style={{ background: BP.navy }}>
             <div
-              className="w-11 h-11 rounded-[14px] flex items-center justify-center text-white font-extrabold text-lg"
-              style={{ background: BP.logoBlue }}
+              className="w-11 h-11 rounded-[14px] flex items-center justify-center overflow-hidden"
+              style={{ background: BRAND.logoBg }}
             >
-              B
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={BRAND.logoSrc} alt={BRAND.name} className="w-full h-full object-contain p-1" />
             </div>
             <div className="flex-1">
-              <p className="text-[15px] font-extrabold text-white">Blaffa Pay</p>
+              <p className="text-[15px] font-extrabold text-white">{BRAND.name}</p>
               <p className="text-[12px] text-white/55">Partners</p>
             </div>
             <button onClick={() => setSidebarOpen(false)} className="p-2 text-white/80">
@@ -477,7 +482,7 @@ export function DashboardScreen({
             </button>
           </div>
 
-          <nav className="flex-1 px-3 py-5 overflow-y-auto bg-white">
+          <nav className="flex-1 px-3 py-5 overflow-y-auto" style={{ background: cardBg(isDark) }}>
             <p className="px-3 mb-3 text-[11px] font-bold uppercase tracking-[0.16em]" style={{ color: BP.muted }}>
               Historique
             </p>
@@ -485,7 +490,8 @@ export function DashboardScreen({
               <button
                 key={m.label}
                 type="button"
-                className="w-full flex items-center gap-3 px-3 py-3.5 rounded-[14px] active:bg-[#EEF2F8]"
+                className="w-full flex items-center gap-3 px-3 py-3.5 rounded-[14px]"
+                style={{ color: textPrimary(isDark) }}
                 onClick={() => {
                   setSidebarOpen(false)
                   m.onClick()
@@ -497,7 +503,7 @@ export function DashboardScreen({
                 >
                   {m.icon}
                 </div>
-                <span className="flex-1 text-left text-[15px] font-bold" style={{ color: BP.text }}>
+                <span className="flex-1 text-left text-[15px] font-bold" style={{ color: textPrimary(isDark) }}>
                   {m.label}
                 </span>
                 <span style={{ color: BP.muted }}>›</span>
@@ -505,7 +511,7 @@ export function DashboardScreen({
             ))}
           </nav>
 
-          <div className="p-4 bg-white border-t" style={{ borderColor: BP.border }}>
+          <div className="p-4 border-t" style={{ background: cardBg(isDark), borderColor: borderTone(isDark) }}>
             <button
               onClick={() => {
                 setSidebarOpen(false)

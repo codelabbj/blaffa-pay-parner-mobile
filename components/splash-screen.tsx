@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { BP } from "@/lib/design"
+import { BRAND } from "@/lib/brand"
 
 interface SplashScreenProps {
   onComplete: () => void
@@ -55,11 +56,11 @@ export function SplashScreen({ onComplete, isReady = false }: SplashScreenProps)
       <div className="text-center mb-16">
         <div
           className="w-[72px] h-[72px] rounded-[18px] flex items-center justify-center mx-auto mb-6"
-          style={{ background: BP.logoBlue }}
+          style={{ background: BRAND.logoBg, overflow: "hidden" }}
         >
-          <img src="/logo.png" alt="Blaffa Pay" className="w-12 h-12 object-contain" />
+          <img src={BRAND.logoSrc} alt={BRAND.name} className="w-full h-full object-contain" />
         </div>
-        <h1 className="text-[28px] font-extrabold text-white mb-2">Blaffa Pay</h1>
+        <h1 className="text-[28px] font-extrabold text-white mb-2">{BRAND.name}</h1>
         <p className="text-[14px]" style={{ color: "rgba(243,246,251,0.72)" }}>
           Espace partenaire
         </p>
@@ -72,7 +73,7 @@ export function SplashScreen({ onComplete, isReady = false }: SplashScreenProps)
         >
           <div
             className="h-full rounded-full transition-all duration-150 ease-out"
-            style={{ width: `${progress}%`, background: BP.green }}
+            style={{ width: `${progress}%`, background: BP.primary }}
           />
         </div>
         <p className="text-center text-[11px] font-semibold" style={{ color: "rgba(243,246,251,0.5)" }}>

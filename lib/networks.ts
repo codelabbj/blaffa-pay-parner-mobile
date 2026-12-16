@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from './brand'
 // Networks service for handling mobile money networks
 
 export interface Network {
@@ -26,7 +27,7 @@ class NetworksService {
   private baseUrl: string;
 
   constructor() {
-    this.baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+    this.baseUrl = getApiBaseUrl();
   }
 
   // Get available networks

@@ -19,7 +19,17 @@ import { formatNumberWithSpaces } from "@/lib/utils"
 import { useToast } from "@/hooks/use-toast"
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
-import { BP, statusPillClass } from "@/lib/design"
+import { useTheme } from "@/lib/contexts"
+import {
+  BP,
+  statusPillClass,
+  pageBg,
+  cardBg,
+  textPrimary,
+  borderTone,
+  softSurface,
+} from "@/lib/design"
+import { CANCEL_EXPIRED_MESSAGE } from "@/lib/betting"
 
 interface TransactionDetailsModalProps {
   isOpen: boolean
@@ -28,7 +38,7 @@ interface TransactionDetailsModalProps {
   onCancelTransaction?: (transactionUid: string) => Promise<void>
 }
 
-/** PDF p.16–17 — détail paris + Blaffa Cancel */
+/** PDF p.16–17 — détail paris + annulation */
 export function TransactionDetailsModal({
   isOpen,
   onClose,
@@ -40,6 +50,8 @@ export function TransactionDetailsModal({
   const [cancelResult, setCancelResult] = useState<string | null>(null)
   const [showCancelToast, setShowCancelToast] = useState(false)
   const { toast } = useToast()
+  const { theme } = useTheme()
+  const isDark = theme === "dark"
 
   useEffect(() => {
     setMounted(true)
@@ -52,6 +64,18 @@ export function TransactionDetailsModal({
     }
   }, [isOpen])
 
+  const CANCEL_WINDOW_MINUTES = 30
+
+  const minutesSinceCreation = () => {
+    if (!transaction) return 0
+    return (Date.now() - new Date(transaction.created_at).getTime()) / (1000 * 60)
+  }
+
+  const isWithdraw = () =>
+    transaction?.transaction_type === "withdraw" ||
+    transaction?.transaction_type === "withdrawal" ||
+    transaction?.type === "withdraw"
+
   const canCancelTransaction = () => {
     if (!transaction || !onCancelTransaction) return false
     if (transaction.historyType !== "betting") return false
@@ -59,13 +83,31 @@ export function TransactionDetailsModal({
     if (transaction.cancellation_requested_at) return false
     if (transaction.is_cancellable === false) return false
     if (transaction.can_request_cancellation === false) return false
-    const transactionDate = new Date(transaction.created_at)
-    const diffInMinutes = (Date.now() - transactionDate.getTime()) / (1000 * 60)
-    return (transaction.status === "pending" || transaction.status === "success") && diffInMinutes <= 25
+    return (
+      (transaction.status === "pending" || transaction.status === "success") &&
+      minutesSinceCreation() < CANCEL_WINDOW_MINUTES
+    )
+  }
+
+  // Dépôt paris réussi, non annulé, délai de 30 min dépassé → message au partenaire.
+  const isCancelExpired = () => {
+    if (!transaction || transaction.historyType !== "betting") return false
+    if (isWithdraw()) return false
+    if (transaction.status !== "success") return false
+    if (transaction.cancellation_requested_at || transaction.cancelled_at) return false
+    return minutesSinceCreation() >= CANCEL_WINDOW_MINUTES || transaction.is_cancellable === false
   }
 
   const handleCancelTransaction = async () => {
     if (!onCancelTransaction || !transaction) return
+    if (minutesSinceCreation() >= CANCEL_WINDOW_MINUTES) {
+      toast({
+        title: "Annulation impossible",
+        description: CANCEL_EXPIRED_MESSAGE,
+        variant: "destructive",
+      })
+      return
+    }
     setIsCancelling(true)
     try {
       await onCancelTransaction(transaction.uid)
@@ -80,7 +122,7 @@ export function TransactionDetailsModal({
       setShowCancelToast(true)
       toast({
         title: "Transaction annulée",
-        description: "Réponse de Blaffa Cancel reçue",
+        description: "Réponse d'annulation reçue",
       })
       setTimeout(() => setShowCancelToast(false), 3500)
     } catch (error) {
@@ -136,7 +178,8 @@ export function TransactionDetailsModal({
     null
 
   const isFullyCancelled = transaction.status === "cancelled" || !!cancelResult
-  const isCancelRequested = !!transaction.cancellation_requested_at && !isFullyCancelled
+  // Statut réel : une annulation refusée remet la TX en « réussi » (cancellation_requested_at reste rempli).
+  const isCancelRequested = transaction.status === "cancellation_requested" && !isFullyCancelled
   const isBetting = transaction.historyType === "betting"
 
   const amountPrefix =
@@ -150,11 +193,11 @@ export function TransactionDetailsModal({
   ) => {
     if (value === null || value === undefined || value === "") return null
     return (
-      <div className="flex items-start gap-3 py-3.5 border-b last:border-0" style={{ borderColor: BP.border }}>
+      <div className="flex items-start gap-3 py-3.5 border-b last:border-0" style={{ borderColor: borderTone(isDark) }}>
         <div
           className="mt-0.5 p-2 rounded-xl shrink-0"
           style={{
-            background: emphasize ? "rgba(14,159,110,0.12)" : "rgba(47,107,255,0.08)",
+            background: emphasize ? "rgba(14,159,110,0.12)" : "rgba(var(--bp-blue-rgb), 0.08)",
             color: emphasize ? BP.green : BP.blue,
           }}
         >
@@ -166,7 +209,7 @@ export function TransactionDetailsModal({
           </p>
           <p
             className={`font-bold break-words ${emphasize ? "text-[16px]" : "text-sm"}`}
-            style={{ color: BP.text }}
+            style={{ color: textPrimary(isDark) }}
           >
             {value}
           </p>
@@ -178,7 +221,7 @@ export function TransactionDetailsModal({
   // ——— PDF p.17 : état Annulée (plein écran) ———
   if (isBetting && isFullyCancelled) {
     return createPortal(
-      <div className="fixed inset-0 z-50 flex flex-col" style={{ background: BP.bg }}>
+      <div className="fixed inset-0 z-50 flex flex-col" style={{ background: pageBg(isDark) }}>
         {showCancelToast && (
           <div
             className="absolute top-12 left-4 right-4 z-50 rounded-[16px] px-4 py-3 flex items-center gap-3 shadow-lg"
@@ -192,7 +235,7 @@ export function TransactionDetailsModal({
             </div>
             <div className="min-w-0">
               <p className="text-sm font-extrabold text-white">Transaction annulée</p>
-              <p className="text-[12px] text-white/70">Réponse de Blaffa Cancel reçue</p>
+              <p className="text-[12px] text-white/70">Réponse d'annulation reçue</p>
             </div>
           </div>
         )}
@@ -203,7 +246,7 @@ export function TransactionDetailsModal({
               Annulée
             </h1>
             <p className="text-[14px] mt-1" style={{ color: BP.muted }}>
-              Annulation confirmée par Blaffa Cancel
+              Annulation confirmée
             </p>
             <p className="text-[28px] font-extrabold tabular-nums mt-3" style={{ color: BP.red }}>
               {amountPrefix}
@@ -227,7 +270,7 @@ export function TransactionDetailsModal({
               </div>
               <div>
                 <p className="text-sm font-extrabold mb-1" style={{ color: BP.red }}>
-                  Blaffa Cancel
+                  Annulation
                 </p>
                 <p className="text-sm leading-relaxed" style={{ color: BP.red }}>
                   {cancelResult ||
@@ -240,8 +283,12 @@ export function TransactionDetailsModal({
           </div>
 
           <div
-            className="rounded-[18px] border bg-white px-4"
-            style={{ borderColor: BP.border, boxShadow: "0 8px 24px rgba(14,26,46,0.06)" }}
+            className="rounded-[18px] border px-4"
+            style={{
+              background: cardBg(isDark),
+              borderColor: borderTone(isDark),
+              boxShadow: isDark ? "none" : "0 8px 24px rgba(14,26,46,0.06)",
+            }}
           >
             {renderDetailRow(User, "Nom du client", clientName, true)}
             {renderDetailRow(
@@ -252,12 +299,16 @@ export function TransactionDetailsModal({
           </div>
         </div>
 
-        <div className="fixed bottom-0 left-0 right-0 p-4" style={{ background: BP.bg }}>
+        <div className="fixed bottom-0 left-0 right-0 p-4" style={{ background: pageBg(isDark) }}>
           <button
             type="button"
             onClick={onClose}
-            className="w-full h-[52px] rounded-[16px] font-bold bg-white border active:scale-[0.99]"
-            style={{ borderColor: BP.border, color: BP.text }}
+            className="w-full h-[52px] rounded-[16px] font-bold border active:scale-[0.99]"
+            style={{
+              background: softSurface(isDark),
+              borderColor: borderTone(isDark),
+              color: textPrimary(isDark),
+            }}
           >
             Fermer
           </button>
@@ -272,19 +323,19 @@ export function TransactionDetailsModal({
     <>
       <div className="fixed inset-0 bg-black/50 z-40" onClick={onClose} />
       <div
-        className="fixed left-0 right-0 bottom-0 z-50 rounded-t-[24px] max-h-[92vh] flex flex-col bg-white border-t"
-        style={{ borderColor: BP.border }}
+        className="fixed left-0 right-0 bottom-0 z-50 rounded-t-[24px] max-h-[92vh] flex flex-col border-t"
+        style={{ background: cardBg(isDark), borderColor: borderTone(isDark) }}
       >
-        <div className="relative px-5 py-4 flex items-center justify-center border-b" style={{ borderColor: BP.border }}>
+        <div className="relative px-5 py-4 flex items-center justify-center border-b" style={{ borderColor: borderTone(isDark) }}>
           <button
             type="button"
             onClick={onClose}
             className="absolute left-4 w-9 h-9 rounded-full flex items-center justify-center"
-            style={{ background: BP.bg, color: BP.muted }}
+            style={{ background: pageBg(isDark), color: BP.muted }}
           >
             <X className="w-5 h-5" />
           </button>
-          <h2 className="text-sm font-extrabold" style={{ color: BP.text }}>
+          <h2 className="text-sm font-extrabold" style={{ color: textPrimary(isDark) }}>
             Détail de la transaction
           </h2>
         </div>
@@ -334,6 +385,23 @@ export function TransactionDetailsModal({
             </button>
           )}
 
+          {isCancelExpired() && (
+            <div
+              className="rounded-[14px] p-4 border"
+              style={{
+                background: "rgba(199,122,8,0.08)",
+                borderColor: "rgba(199,122,8,0.3)",
+              }}
+            >
+              <p className="text-xs font-extrabold mb-1" style={{ color: BP.amber }}>
+                Annulation impossible
+              </p>
+              <p className="text-sm" style={{ color: BP.muted }}>
+                {CANCEL_EXPIRED_MESSAGE}
+              </p>
+            </div>
+          )}
+
           {isCancelRequested && (
             <div
               className="rounded-[14px] p-4 border"
@@ -346,12 +414,15 @@ export function TransactionDetailsModal({
                 Annulation demandée
               </p>
               <p className="text-sm" style={{ color: BP.muted }}>
-                La demande a été envoyée à Blaffa Cancel. En attente de confirmation.
+                La demande d'annulation a été envoyée. En attente de confirmation.
               </p>
             </div>
           )}
 
-          <div className="rounded-[18px] border bg-white px-4" style={{ borderColor: BP.border }}>
+          <div
+            className="rounded-[18px] border px-4"
+            style={{ background: softSurface(isDark), borderColor: borderTone(isDark) }}
+          >
             {isBetting && (
               <>
                 {renderDetailRow(User, "Nom du client", clientName, true)}

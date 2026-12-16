@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from './brand'
 // Account service for handling user account data
 
 export interface AccountData {
@@ -23,7 +24,7 @@ class AccountService {
   private baseUrl: string;
 
   constructor() {
-    this.baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+    this.baseUrl = getApiBaseUrl();
   }
 
   // Get user account data

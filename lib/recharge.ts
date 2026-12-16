@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from './brand'
 // Recharge service for handling recharge operations
 
 export interface RechargeData {
@@ -41,7 +42,7 @@ class RechargeService {
   private baseUrl: string;
 
   constructor() {
-    this.baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+    this.baseUrl = getApiBaseUrl();
   }
 
   async getRecharges(

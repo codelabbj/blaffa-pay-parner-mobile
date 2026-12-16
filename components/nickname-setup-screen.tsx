@@ -4,7 +4,15 @@ import { useState } from "react"
 import { Input } from "@/components/ui/input"
 import { Loader2 } from "lucide-react"
 import { useAuth, useTheme } from "@/lib/contexts"
-import { BP, normalizeNickname, setStoredNickname , pageBg, cardBg, textPrimary } from "@/lib/design"
+import { BRAND } from "@/lib/brand"
+import {
+  BP,
+  normalizeNickname,
+  setStoredNickname,
+  pageBg,
+  textPrimary,
+  softSurface,
+} from "@/lib/design"
 
 interface NicknameSetupScreenProps {
   onComplete: () => void
@@ -13,6 +21,8 @@ interface NicknameSetupScreenProps {
 /** PDF p.3 — 1ʳᵉ connexion surnom */
 export function NicknameSetupScreen({ onComplete }: NicknameSetupScreenProps) {
   const { user } = useAuth()
+  const { theme } = useTheme()
+  const isDark = theme === "dark"
   const [value, setValue] = useState("")
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
@@ -34,7 +44,7 @@ export function NicknameSetupScreen({ onComplete }: NicknameSetupScreenProps) {
   }
 
   return (
-    <div className="min-h-screen flex flex-col px-4" style={{ background: pageBg(false) }}>
+    <div className="min-h-screen flex flex-col px-4" style={{ background: pageBg(isDark) }}>
       <div className="flex-1 flex flex-col max-w-md mx-auto w-full pt-20 pb-8">
         <div className="flex flex-col items-center text-center mb-10">
           <div
@@ -43,8 +53,8 @@ export function NicknameSetupScreen({ onComplete }: NicknameSetupScreenProps) {
           >
             <span className="text-white text-[26px] font-extrabold leading-none">B</span>
           </div>
-          <h1 className="text-[22px] font-extrabold tracking-tight" style={{ color: BP.text }}>
-            Bienvenue sur Blaffa Pay
+          <h1 className="text-[22px] font-extrabold tracking-tight" style={{ color: textPrimary(isDark) }}>
+            Bienvenue sur {BRAND.name}
           </h1>
           <p className="mt-2 text-[14px]" style={{ color: BP.muted }}>
             Choisis ton surnom pour commencer
@@ -57,8 +67,12 @@ export function NicknameSetupScreen({ onComplete }: NicknameSetupScreenProps) {
             placeholder="@ton_surnom"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="h-14 text-base rounded-[14px] font-semibold bg-white border-2 focus-visible:ring-0"
-            style={{ borderColor: BP.green, color: BP.text }}
+            className="h-14 text-base rounded-[14px] font-semibold border-2 focus-visible:ring-0"
+            style={{
+              background: softSurface(isDark),
+              borderColor: BP.primary,
+              color: textPrimary(isDark),
+            }}
             autoCapitalize="none"
             autoCorrect="off"
           />
@@ -77,7 +91,7 @@ export function NicknameSetupScreen({ onComplete }: NicknameSetupScreenProps) {
           onClick={handleContinue}
           disabled={saving}
           className="w-full h-[52px] rounded-[16px] font-bold text-white flex items-center justify-center gap-2 disabled:opacity-60"
-          style={{ background: BP.green }}
+          style={{ background: BP.primary }}
         >
           {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : null}
           Continuer ➤

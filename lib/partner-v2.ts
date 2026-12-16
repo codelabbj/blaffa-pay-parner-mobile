@@ -4,6 +4,7 @@ import { type Network } from './networks'
 import { type Transfer } from './transfers'
 import { type Transaction } from './transactions'
 import { type RechargeData } from './recharge'
+import { getApiBaseUrl } from './brand'
 
 export type PartnerV2ActivitySource = 'transaction' | 'transfer' | 'betting' | 'recharge' | 'bulk'
 
@@ -48,7 +49,7 @@ export interface PartnerV2PaginatedResponse<T> {
 }
 
 function getBaseUrl(): string {
-  return process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000'
+  return getApiBaseUrl()
 }
 
 async function authorizedGet(path: string, accessToken: string): Promise<Response> {

@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from './brand'
 // Profile service for handling user profile operations
 
 export interface UserProfile {
@@ -49,7 +50,7 @@ class ProfileService {
   private baseUrl: string;
 
   constructor() {
-    this.baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+    this.baseUrl = getApiBaseUrl();
   }
 
   // Get user profile

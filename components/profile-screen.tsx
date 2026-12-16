@@ -130,7 +130,7 @@ export function ProfileScreen({ onNavigateBack }: ProfileScreenProps) {
   if (isAuthLoading && !user) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: pageBg(isDark) }}>
-        <Loader2 className="w-8 h-8 animate-spin" style={{ color: BP.green }} />
+        <Loader2 className="w-8 h-8 animate-spin" style={{ color: BP.primary }} />
       </div>
     )
   }
@@ -272,7 +272,7 @@ export function ProfileScreen({ onNavigateBack }: ProfileScreenProps) {
                   className="h-11 rounded-[14px] text-sm font-bold"
                   style={
                     contactMethod === "email"
-                      ? { background: BP.green, color: "#fff" }
+                      ? { background: BP.primary, color: "#fff" }
                       : { background: isDark ? "#1A2436" : BP.bg, color: textPrimary(isDark) }
                   }
                 >
@@ -284,7 +284,7 @@ export function ProfileScreen({ onNavigateBack }: ProfileScreenProps) {
                   className="h-11 rounded-[14px] text-sm font-bold"
                   style={
                     contactMethod === "phone"
-                      ? { background: BP.green, color: "#fff" }
+                      ? { background: BP.primary, color: "#fff" }
                       : { background: isDark ? "#1A2436" : BP.bg, color: textPrimary(isDark) }
                   }
                 >
@@ -338,7 +338,7 @@ export function ProfileScreen({ onNavigateBack }: ProfileScreenProps) {
           onClick={activeTab === "profile" ? handleUpdateProfile : handleChangePassword}
           disabled={isUpdating}
           className="w-full h-[52px] rounded-[16px] font-bold text-white flex items-center justify-center gap-2 disabled:opacity-60"
-          style={{ background: BP.green }}
+          style={{ background: BP.primary }}
         >
           {isUpdating ? (
             <Loader2 className="w-5 h-5 animate-spin" />

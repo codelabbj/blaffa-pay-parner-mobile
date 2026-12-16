@@ -7,13 +7,18 @@
     "dev": "next dev",
     "lint": "next lint",
     "start": "next start",
-    "mobile:run": "npm run build && npx cap sync && npx cap run android"
+    "mobile:run": "npm run build && npx cap sync && npx cap run android",
+    "build:blaffa": "bash scripts/build-flavor.sh blaffa",
+    "build:turaincash": "bash scripts/build-flavor.sh turaincash",
+    "build:yapson": "bash scripts/build-flavor.sh yapson",
+    "build:all-flavors": "bash scripts/build-flavor.sh blaffa && bash scripts/build-flavor.sh turaincash && bash scripts/build-flavor.sh yapson"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.4",
     "@capacitor/app": "^7.1.2",
     "@capacitor/cli": "^7.4.4",
     "@capacitor/core": "^7.4.4",
+    "@capacitor/push-notifications": "^7.0.7",
     "@capacitor/splash-screen": "^7.0.5",
     "@capacitor/status-bar": "^7.0.5",
     "@hookform/resolvers": "^3.10.0",

@@ -1,0 +1,134 @@
+{
+  "project_info": {
+    "project_number": "827338495555",
+    "project_id": "betpay-509eb",
+    "storage_bucket": "betpay-509eb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:827338495555:android:26966be98c25bfee99e6f6",
+        "android_client_info": {
+          "package_name": "bj.codelab.blaffa"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "827338495555-48shks0ehuban4tv1d6kajo8q7v62302.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "bj.codelab.blaffa",
+            "certificate_hash": "a0e0c4fdf675c6b3a656605fcd8d11329fb48348"
+          }
+        },
+        {
+          "client_id": "827338495555-adln59679pmgnetf452dtkj7dqa1263k.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZm9riema_M29lB2Ca4ojs7px1KWS0MYc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "827338495555-adln59679pmgnetf452dtkj7dqa1263k.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:827338495555:android:d3c136f8584048ae99e6f6",
+        "android_client_info": {
+          "package_name": "com.codelab.betpay_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "827338495555-adln59679pmgnetf452dtkj7dqa1263k.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZm9riema_M29lB2Ca4ojs7px1KWS0MYc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "827338495555-adln59679pmgnetf452dtkj7dqa1263k.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:827338495555:android:e705d0a40162c96a99e6f6",
+        "android_client_info": {
+          "package_name": "com.connectpro.partnerapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "827338495555-adln59679pmgnetf452dtkj7dqa1263k.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZm9riema_M29lB2Ca4ojs7px1KWS0MYc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "827338495555-adln59679pmgnetf452dtkj7dqa1263k.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:827338495555:android:e0fd77bde219524699e6f6",
+        "android_client_info": {
+          "package_name": "net.blaffa.sms"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "827338495555-adln59679pmgnetf452dtkj7dqa1263k.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZm9riema_M29lB2Ca4ojs7px1KWS0MYc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "827338495555-adln59679pmgnetf452dtkj7dqa1263k.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

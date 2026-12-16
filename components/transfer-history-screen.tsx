@@ -16,9 +16,10 @@ import { BP, pageBg, cardBg, textPrimary, statusPillClass } from "@/lib/design"
 
 interface TransferHistoryScreenProps {
   onNavigateBack: () => void
+  hideBackButton?: boolean
 }
 
-export function TransferHistoryScreen({ onNavigateBack }: TransferHistoryScreenProps) {
+export function TransferHistoryScreen({ onNavigateBack, hideBackButton = false }: TransferHistoryScreenProps) {
   const [transfers, setTransfers] = useState<Transfer[]>([])
   const [filteredTransfers, setFilteredTransfers] = useState<Transfer[]>([])
   const [isLoading, setIsLoading] = useState(false)
@@ -282,17 +283,21 @@ export function TransferHistoryScreen({ onNavigateBack }: TransferHistoryScreenP
       <div className="px-4 pt-12">
         {/* Header */}
         <div className="flex items-center justify-between mb-4 sm:mb-6">
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`h-10 w-10 sm:h-11 sm:w-11 p-0 rounded-xl active:scale-95 transition-all duration-200 ${theme === "dark"
-              ? "text-gray-300 hover:bg-white/10 active:bg-white/20"
-              : "text-gray-600 hover:bg-black/5 active:bg-black/10"
-              }`}
-            onClick={onNavigateBack}
-          >
-            <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-          </Button>
+          {hideBackButton ? (
+            <div className="h-10 w-10 sm:h-11 sm:w-11 shrink-0" aria-hidden />
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`h-10 w-10 sm:h-11 sm:w-11 p-0 rounded-xl active:scale-95 transition-all duration-200 ${theme === "dark"
+                ? "text-gray-300 hover:bg-white/10 active:bg-white/20"
+                : "text-gray-600 hover:bg-black/5 active:bg-black/10"
+                }`}
+              onClick={onNavigateBack}
+            >
+              <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+            </Button>
+          )}
 
           <div className="text-center flex-1 mx-3 sm:mx-4">
             <h1 className={`text-lg sm:text-xl font-bold ${theme === "dark" ? "text-white" : "text-gray-900"}`}>
@@ -469,7 +474,7 @@ export function TransferHistoryScreen({ onNavigateBack }: TransferHistoryScreenP
         {isLoading ? (
           <div className="flex items-center justify-center py-12">
             <div className="text-center">
-              <RefreshCw className="w-6 h-6 sm:w-8 sm:h-8 animate-spin mx-auto mb-4" style={{ color: BP.green }} />
+              <RefreshCw className="w-6 h-6 sm:w-8 sm:h-8 animate-spin mx-auto mb-4" style={{ color: BP.primary }} />
               <p className={`text-sm ${theme === "dark" ? "text-gray-400" : "text-gray-600"}`}>
                 Chargement des transferts...
               </p>

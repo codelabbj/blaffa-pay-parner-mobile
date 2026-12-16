@@ -29,16 +29,18 @@ import { useTranslation } from "@/lib/contexts"
 import { useAuth } from "@/lib/contexts"
 import { rechargeService, RechargeData, RechargesResponse } from "@/lib/recharge"
 import { authService } from "@/lib/auth"
-import { BP, pageBg, cardBg, textPrimary, statusPillClass } from "@/lib/design"
+import { BP, pageBg, cardBg, textPrimary, statusPillClass, formatFcfa } from "@/lib/design"
 
 interface RechargeHistoryScreenProps {
   onNavigateBack: () => void
   onNavigateToCreate?: () => void
+  hideBackButton?: boolean
 }
 
 export function RechargeHistoryScreen({
   onNavigateBack,
   onNavigateToCreate,
+  hideBackButton = false,
 }: RechargeHistoryScreenProps): JSX.Element {
   const [currentPage, setCurrentPage] = useState(1)
   const [filterStatus, setFilterStatus] = useState<"all" | "approved" | "pending" | "rejected" | "proof_submitted">("all")
@@ -330,14 +332,16 @@ export function RechargeHistoryScreen({
 
       <div className="px-4 pt-12 pb-4">
         <div className="flex items-center gap-3 mb-3">
-          <button
-            type="button"
-            onClick={onNavigateBack}
-            className="w-10 h-10 rounded-[12px] flex items-center justify-center border shrink-0"
-            style={{ background: cardBg(isDark), borderColor: isDark ? "#243147" : BP.border }}
-          >
-            <ArrowLeft className="w-5 h-5" style={{ color: textPrimary(isDark) }} />
-          </button>
+          {!hideBackButton && (
+            <button
+              type="button"
+              onClick={onNavigateBack}
+              className="w-10 h-10 rounded-[12px] flex items-center justify-center border shrink-0"
+              style={{ background: cardBg(isDark), borderColor: isDark ? "#243147" : BP.border }}
+            >
+              <ArrowLeft className="w-5 h-5" style={{ color: textPrimary(isDark) }} />
+            </button>
+          )}
           <div className="flex-1 min-w-0">
             <h1 className="text-[17px] font-extrabold truncate" style={{ color: textPrimary(isDark) }}>
               Recharges
@@ -362,7 +366,7 @@ export function RechargeHistoryScreen({
             type="button"
             onClick={onNavigateToCreate}
             className="w-full h-[48px] mb-4 rounded-[14px] flex items-center justify-center gap-2 text-white text-[15px] font-bold active:scale-[0.99]"
-            style={{ background: BP.green }}
+            style={{ background: BP.primary }}
           >
             <Zap className="w-5 h-5" />
             Nouvelle recharge
@@ -430,7 +434,7 @@ export function RechargeHistoryScreen({
                   <div className="flex items-start justify-between gap-3 mb-2">
                     <div>
                       <p className="font-extrabold text-[17px] tabular-nums" style={{ color: textPrimary(isDark) }}>
-                        {recharge.formatted_amount}
+                        {formatFcfa(recharge.amount ?? recharge.formatted_amount)} FCFA
                       </p>
                       <p className="text-[12px] mt-0.5" style={{ color: BP.muted }}>
                         {formatRechargeDate(recharge.created_at)}

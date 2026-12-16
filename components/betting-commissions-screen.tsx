@@ -9,7 +9,16 @@ import {
   CommissionStats,
   PaymentHistoryResponse,
 } from "@/lib/betting"
-import { BP, pageBg, formatFcfa } from "@/lib/design"
+import { useTheme } from "@/lib/contexts"
+import {
+  BP,
+  pageBg,
+  cardBg,
+  textPrimary,
+  borderTone,
+  softSurface,
+  formatFcfa,
+} from "@/lib/design"
 
 interface BettingCommissionsScreenProps {
   onNavigateBack: () => void
@@ -18,6 +27,8 @@ interface BettingCommissionsScreenProps {
 /** PDF p.19 — Commissions : carte du mois + historique des paiements */
 export function BettingCommissionsScreen({ onNavigateBack }: BettingCommissionsScreenProps) {
   const { toast } = useToast()
+  const { theme } = useTheme()
+  const isDark = theme === "dark"
   const [isLoading, setIsLoading] = useState(true)
   const [stats, setStats] = useState<CommissionStats | null>(null)
   const [paymentHistory, setPaymentHistory] = useState<PaymentHistoryResponse | null>(null)
@@ -80,19 +91,19 @@ export function BettingCommissionsScreen({ onNavigateBack }: BettingCommissionsS
   }
 
   return (
-    <div className="min-h-screen pb-10" style={{ background: pageBg(false) }}>
+    <div className="min-h-screen pb-10" style={{ background: pageBg(isDark) }}>
       {/* Header PDF : bouton blanc carré + titre (pas de refresh) */}
       <div className="px-4 pt-12 pb-5 flex items-center gap-3">
         <button
           type="button"
           onClick={onNavigateBack}
-          className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0 bg-white border"
-          style={{ borderColor: BP.border }}
+          className="w-10 h-10 rounded-[12px] flex items-center justify-center shrink-0 border"
+          style={{ background: softSurface(isDark), borderColor: borderTone(isDark) }}
           aria-label="Retour"
         >
-          <ChevronLeft className="w-5 h-5" style={{ color: BP.text }} />
+          <ChevronLeft className="w-5 h-5" style={{ color: textPrimary(isDark) }} />
         </button>
-        <h1 className="text-[26px] font-extrabold tracking-tight" style={{ color: BP.text }}>
+        <h1 className="text-[26px] font-extrabold tracking-tight" style={{ color: textPrimary(isDark) }}>
           Commissions
         </h1>
       </div>
@@ -148,10 +159,11 @@ export function BettingCommissionsScreen({ onNavigateBack }: BettingCommissionsS
             {paymentHistory.payments.map((payment) => (
               <div
                 key={payment.uid}
-                className="flex items-center gap-3 p-4 rounded-[18px] border bg-white"
+                className="flex items-center gap-3 p-4 rounded-[18px] border"
                 style={{
-                  borderColor: BP.border,
-                  boxShadow: "0 4px 16px rgba(14,26,46,0.04)",
+                  background: cardBg(isDark),
+                  borderColor: borderTone(isDark),
+                  boxShadow: isDark ? "none" : "0 4px 16px rgba(14,26,46,0.04)",
                 }}
               >
                 <div
@@ -161,7 +173,7 @@ export function BettingCommissionsScreen({ onNavigateBack }: BettingCommissionsS
                   <CheckCircle className="w-5 h-5" style={{ color: BP.green }} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[15px] font-extrabold" style={{ color: BP.text }}>
+                  <p className="text-[15px] font-extrabold" style={{ color: textPrimary(isDark) }}>
                     Commission payée
                   </p>
                   <p className="text-[12px] mt-0.5 truncate" style={{ color: BP.muted }}>
@@ -176,8 +188,8 @@ export function BettingCommissionsScreen({ onNavigateBack }: BettingCommissionsS
           </div>
         ) : (
           <div
-            className="rounded-[18px] border bg-white p-8 text-center"
-            style={{ borderColor: BP.border }}
+            className="rounded-[18px] border p-8 text-center"
+            style={{ background: cardBg(isDark), borderColor: borderTone(isDark) }}
           >
             <p className="text-sm font-semibold" style={{ color: BP.muted }}>
               Aucun paiement enregistré pour le moment

@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from './brand'
 // Transactions service for handling transaction history
 
 export interface Transaction {
@@ -48,7 +49,7 @@ class TransactionsService {
   private baseUrl: string;
 
   constructor() {
-    this.baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+    this.baseUrl = getApiBaseUrl();
   }
 
   async getTransactions(

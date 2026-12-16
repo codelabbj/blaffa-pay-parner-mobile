@@ -189,7 +189,7 @@ export function DepositScreen({ onNavigateBack, onTransactionSuccess }: DepositS
   }, [])
 
   const stepDot = (active: boolean) => ({
-    background: active ? BP.green : isDark ? "#243147" : BP.border,
+    background: active ? BP.primary : isDark ? "#243147" : BP.border,
   })
 
   const networkImageUrl = (image?: string) =>
@@ -257,7 +257,7 @@ export function DepositScreen({ onNavigateBack, onTransactionSuccess }: DepositS
             <div className="flex items-center gap-2 mb-4">
               <div
                 className="w-9 h-9 rounded-[12px] flex items-center justify-center"
-                style={{ background: "rgba(47,107,255,0.12)" }}
+                style={{ background: "rgba(var(--bp-blue-rgb), 0.12)" }}
               >
                 <Building2 className="w-4 h-4" style={{ color: BP.blue }} />
               </div>
@@ -276,7 +276,7 @@ export function DepositScreen({ onNavigateBack, onTransactionSuccess }: DepositS
                     onClick={() => handleNetworkSelect(network.uid)}
                     className="p-4 rounded-[14px] border text-left active:scale-[0.98] transition"
                     style={{
-                      borderColor: selected ? BP.green : isDark ? "#243147" : BP.border,
+                      borderColor: selected ? BP.primary : isDark ? "#243147" : BP.border,
                       background: selected ? "rgba(14,159,110,0.08)" : isDark ? "#1A2436" : "#FFFFFF",
                     }}
                   >
@@ -472,7 +472,7 @@ export function DepositScreen({ onNavigateBack, onTransactionSuccess }: DepositS
             <div className="flex justify-center pt-8 pb-4">
               <div
                 className="w-16 h-16 rounded-full flex items-center justify-center"
-                style={{ background: BP.green }}
+                style={{ background: BP.primary }}
               >
                 <Check className="w-9 h-9 text-white" strokeWidth={3} />
               </div>

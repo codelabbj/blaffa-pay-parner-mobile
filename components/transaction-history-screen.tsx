@@ -30,9 +30,10 @@ import { BP, pageBg, cardBg, textPrimary, statusPillClass } from "@/lib/design"
 
 interface TransactionHistoryScreenProps {
   onNavigateBack: () => void
+  hideBackButton?: boolean
 }
 
-export function TransactionHistoryScreen({ onNavigateBack }: TransactionHistoryScreenProps): JSX.Element {
+export function TransactionHistoryScreen({ onNavigateBack, hideBackButton = false }: TransactionHistoryScreenProps): JSX.Element {
   const [currentPage, setCurrentPage] = useState(1)
   const [filterType, setFilterType] = useState<"all" | "deposit" | "withdrawal">("all")
   const [searchTerm, setSearchTerm] = useState("")
@@ -296,14 +297,16 @@ export function TransactionHistoryScreen({ onNavigateBack }: TransactionHistoryS
 
       <div className="px-4 pt-12 pb-4">
         <div className="flex items-center gap-3 mb-4">
-          <button
-            type="button"
-            onClick={onNavigateBack}
-            className="w-10 h-10 rounded-[12px] flex items-center justify-center border shrink-0 active:scale-95"
-            style={{ background: cardBg(isDark), borderColor: isDark ? "#243147" : BP.border }}
-          >
-            <ArrowLeft className="w-5 h-5" style={{ color: textPrimary(isDark) }} />
-          </button>
+          {!hideBackButton && (
+            <button
+              type="button"
+              onClick={onNavigateBack}
+              className="w-10 h-10 rounded-[12px] flex items-center justify-center border shrink-0 active:scale-95"
+              style={{ background: cardBg(isDark), borderColor: isDark ? "#243147" : BP.border }}
+            >
+              <ArrowLeft className="w-5 h-5" style={{ color: textPrimary(isDark) }} />
+            </button>
+          )}
           <div className="flex-1 min-w-0">
             <h1 className="text-[17px] font-extrabold" style={{ color: textPrimary(isDark) }}>
               {t("transactionHistory.title")}
@@ -436,9 +439,10 @@ export function TransactionHistoryScreen({ onNavigateBack }: TransactionHistoryS
                       className="font-extrabold text-[15px] tabular-nums"
                       style={{ color: transaction.type === "deposit" ? BP.green : BP.red }}
                     >
-                      {transaction.type === "deposit"
-                        ? `+${transaction.formatted_amount || transaction.amount}`
-                        : `-${transaction.formatted_amount || transaction.amount}`}
+                      {formatTransactionAmount(
+                        transaction.amount || transaction.formatted_amount || "0",
+                        transaction.type,
+                      )}
                     </p>
                     <span
                       className={`inline-block mt-2 text-[11px] font-bold px-2.5 py-1 rounded-full ${statusPillClass(transaction.status)}`}

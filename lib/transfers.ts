@@ -1,6 +1,7 @@
 // Transfer service for handling user-to-user transfers
 
 import { partnerV2Service } from './partner-v2';
+import { getApiBaseUrl } from './brand'
 
 export interface User {
   uid: string;
@@ -73,7 +74,7 @@ class TransferService {
   private baseUrl: string;
 
   constructor() {
-    this.baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+    this.baseUrl = getApiBaseUrl();
   }
 
   // Search for partner receivers only (backend refuses non-partners on transfer)

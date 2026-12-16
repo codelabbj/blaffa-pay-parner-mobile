@@ -1,6 +1,7 @@
 // Authentication service for handling login, token management, and refresh
 
 import { parseBackendError, formatErrorMessage } from './error-utils'
+import { getApiBaseUrl } from './brand'
 
 export interface User {
   uid: string;
@@ -37,6 +38,15 @@ export interface RefreshResponse {
   refresh?: string;
 }
 
+export const PARTNER_APP_CLIENT = 'partner-app';
+
+export interface TwoFactorStatus {
+  totp_enabled: boolean;
+  mfa: boolean;
+  two_factor_required: boolean;
+  totp_setup_required: boolean;
+}
+
 export interface LoginPayload {
   identifier: string;
   password: string;
@@ -61,7 +71,7 @@ class AuthService {
   private refreshingPromise: Promise<RefreshResponse> | null = null;
 
   constructor() {
-    this.baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000';
+    this.baseUrl = getApiBaseUrl()
 
     if (typeof window !== 'undefined') {
       this.accessToken = localStorage.getItem('access_token');
@@ -82,7 +92,7 @@ class AuthService {
     };
   }
 
-  async login(identifier: string, password: string): Promise<AuthResponse> {
+  async login(identifier: string, password: string, totpCode?: string): Promise<AuthResponse> {
     try {
       const response = await fetch(`${this.baseUrl}/api/auth/login/`, {
         method: 'POST',
@@ -92,11 +102,26 @@ class AuthService {
         body: JSON.stringify({
           identifier,
           password,
+          // App partenaire : Connect impose la double authentification (2FA).
+          client: PARTNER_APP_CLIENT,
+          ...(totpCode && totpCode.trim() ? { totp_code: totpCode.trim() } : {}),
         }),
       });
 
       if (!response.ok) {
         const errorData = await this.safeJson(response);
+        const code = (errorData as { code?: string } | null)?.code;
+        if (code === 'totp_required' || code === 'totp_invalid') {
+          const detail = (errorData as { detail?: string })?.detail;
+          throw Object.assign(
+            new Error(
+              code === 'totp_invalid'
+                ? detail || 'Code incorrect. Réessaie avec le code affiché dans Google Authenticator.'
+                : detail || "Saisis le code de ton application d'authentification."
+            ),
+            { code }
+          );
+        }
 
         if (response.status === 401) {
           throw new Error('Invalid credentials. Please check your email/phone and password.');
@@ -389,6 +414,52 @@ class AuthService {
         }
       });
     }
+  }
+
+  // ---------------------------------------------------------------- 2FA
+
+  private async twoFactorCall<T>(path: string, method: 'GET' | 'POST', body?: unknown): Promise<T> {
+    const response = await fetch(`${this.baseUrl}/api/auth/2fa/${path}/?client=${PARTNER_APP_CLIENT}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${this.accessToken}`,
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    const data = await this.safeJson(response);
+    if (!response.ok) {
+      const err = data as { code?: string; detail?: string } | null;
+      throw Object.assign(new Error(err?.detail || 'Erreur, réessaie.'), { code: err?.code, status: response.status });
+    }
+    return data as T;
+  }
+
+  /** État 2FA de la session (null si le serveur ne répond pas : on ne bloque pas l'app). */
+  async twoFactorStatus(): Promise<TwoFactorStatus | null> {
+    if (!this.accessToken) return null;
+    try {
+      return await this.twoFactorCall<TwoFactorStatus>('status', 'GET');
+    } catch (error) {
+      const status = (error as { status?: number }).status;
+      if (status === 404) return null; // Connect sans 2FA
+      throw error;
+    }
+  }
+
+  twoFactorSetup(): Promise<{ secret: string; otpauth_uri: string }> {
+    return this.twoFactorCall('setup', 'POST', {});
+  }
+
+  /** 1er code valide : 2FA activé, nouvelle session (tokens mfa) + codes de secours. */
+  async twoFactorVerify(code: string): Promise<{ backup_codes: string[] }> {
+    const data = await this.twoFactorCall<{ backup_codes: string[]; access: string; refresh: string }>(
+      'verify-setup',
+      'POST',
+      { totp_code: code.trim() }
+    );
+    if (data.access && data.refresh) this.setTokens(data.access, data.refresh);
+    return { backup_codes: data.backup_codes || [] };
   }
 
   getAccessToken(): string | null {
