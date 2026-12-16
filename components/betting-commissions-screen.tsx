@@ -40,6 +40,7 @@ export function BettingCommissionsScreen({ onNavigateBack }: BettingCommissionsS
   const [allPage, setAllPage] = useState(0)
   const [allHasMore, setAllHasMore] = useState(true)
   const [listLoading, setListLoading] = useState(false)
+  const [unpaidShown, setUnpaidShown] = useState(50)
 
   const withCommission = (rows: BettingTransaction[]) =>
     rows.filter((t) => Number(t.commission_amount || 0) > 0)
@@ -209,7 +210,7 @@ export function BettingCommissionsScreen({ onNavigateBack }: BettingCommissionsS
         </div>
 
         {(() => {
-          const rows = filter === "unpaid" ? unpaidMonth || [] : allItems
+          const rows = filter === "unpaid" ? (unpaidMonth || []).slice(0, unpaidShown) : allItems
           const loading = filter === "unpaid" ? isLoading && unpaidMonth === null : listLoading && allItems.length === 0
           if (loading) {
             return (
@@ -266,6 +267,16 @@ export function BettingCommissionsScreen({ onNavigateBack }: BettingCommissionsS
                   </div>
                 )
               })}
+              {filter === "unpaid" && (unpaidMonth?.length || 0) > unpaidShown && (
+                <button
+                  type="button"
+                  onClick={() => setUnpaidShown((n) => n + 50)}
+                  className="w-full py-3 rounded-[14px] text-[14px] font-bold border"
+                  style={{ background: cardBg(isDark), color: BP.green, borderColor: borderTone(isDark) }}
+                >
+                  Voir plus ({(unpaidMonth?.length || 0) - unpaidShown} restantes)
+                </button>
+              )}
               {filter === "all" && allHasMore && (
                 <button
                   type="button"
