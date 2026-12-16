@@ -19,6 +19,8 @@ import {
   Target,
   Receipt,
   Percent,
+  Eye,
+  EyeOff,
 } from "lucide-react"
 import { useState, useEffect, useRef } from "react"
 import { useTheme, useTranslation, useAuth } from "@/lib/contexts"
@@ -85,6 +87,9 @@ export function DashboardScreen({
   const [selectedTransaction, setSelectedTransaction] = useState<any>(null)
   const [showTransactionDetails, setShowTransactionDetails] = useState(false)
   const [monthCommission, setMonthCommission] = useState<string | null>(null)
+  // Solde et commission masqués par défaut (œil pour afficher).
+  const [amountsHidden, setAmountsHidden] = useState(true)
+  const HIDDEN = "•••••• FCFA"
 
   const { theme } = useTheme()
   const isDark = theme === "dark"
@@ -287,13 +292,26 @@ export function DashboardScreen({
             </div>
           </div>
 
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/50 mb-1.5">
-            Solde total
-          </p>
+          <div className="flex items-center gap-2 mb-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/50">
+              Solde total
+            </p>
+            <button
+              type="button"
+              onClick={() => setAmountsHidden((v) => !v)}
+              className="w-7 h-7 -my-1 rounded-full flex items-center justify-center"
+              style={{ background: "rgba(255,255,255,0.1)" }}
+              aria-label={amountsHidden ? "Afficher le solde" : "Masquer le solde"}
+            >
+              {amountsHidden ? <Eye className="w-4 h-4 text-white/80" /> : <EyeOff className="w-4 h-4 text-white/80" />}
+            </button>
+          </div>
           <p className="text-[30px] font-extrabold text-white tabular-nums leading-none mb-5">
-            {accountData?.balance != null || accountData?.formatted_balance
-              ? `${formatFcfa(accountData.balance ?? accountData.formatted_balance)} FCFA`
-              : "…"}
+            {amountsHidden
+              ? HIDDEN
+              : accountData?.balance != null || accountData?.formatted_balance
+                ? `${formatFcfa(accountData.balance ?? accountData.formatted_balance)} FCFA`
+                : "…"}
           </p>
 
           {/* Commission — carte teal sombre + % */}
@@ -312,7 +330,7 @@ export function DashboardScreen({
             <div className="flex-1 min-w-0">
               <p className="text-[12px] font-medium text-[#7DFFC4]/80">Commission du mois</p>
               <p className="text-[17px] font-extrabold text-[#7DFFC4] tabular-nums">
-                {monthCommission != null ? `${formatFcfa(monthCommission)} FCFA` : "…"}
+                {amountsHidden ? HIDDEN : monthCommission != null ? `${formatFcfa(monthCommission)} FCFA` : "…"}
               </p>
             </div>
             <span className="text-[13px] font-semibold text-[#7DFFC4] shrink-0">Historique ›</span>

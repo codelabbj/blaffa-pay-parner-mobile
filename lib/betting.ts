@@ -164,7 +164,10 @@ export interface CommissionStats {
 export interface UnpaidCommissionsResponse {
   total_unpaid_amount: number
   transaction_count: number
-  transactions: BettingTransaction[]
+  transactions?: BettingTransaction[]
+  current_month_amount?: number
+  current_month_transaction_count?: number
+  current_month_transactions?: BettingTransaction[]
 }
 
 export interface CommissionRatesResponse {

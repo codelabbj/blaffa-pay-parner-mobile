@@ -1,11 +1,12 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { ChevronLeft, CheckCircle } from "lucide-react"
+import { ChevronLeft, CheckCircle, Clock } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import { authService } from "@/lib/auth"
 import {
   bettingService,
+  BettingTransaction,
   CommissionStats,
   PaymentHistoryResponse,
 } from "@/lib/betting"
@@ -32,6 +33,41 @@ export function BettingCommissionsScreen({ onNavigateBack }: BettingCommissionsS
   const [isLoading, setIsLoading] = useState(true)
   const [stats, setStats] = useState<CommissionStats | null>(null)
   const [paymentHistory, setPaymentHistory] = useState<PaymentHistoryResponse | null>(null)
+  // Liste des commissions : par défaut celles du mois pas encore payées.
+  const [filter, setFilter] = useState<"unpaid" | "all">("unpaid")
+  const [unpaidMonth, setUnpaidMonth] = useState<BettingTransaction[] | null>(null)
+  const [allItems, setAllItems] = useState<BettingTransaction[]>([])
+  const [allPage, setAllPage] = useState(0)
+  const [allHasMore, setAllHasMore] = useState(true)
+  const [listLoading, setListLoading] = useState(false)
+
+  const withCommission = (rows: BettingTransaction[]) =>
+    rows.filter((t) => Number(t.commission_amount || 0) > 0)
+
+  const loadAllPage = async (page: number) => {
+    const accessToken = authService.getAccessToken()
+    if (!accessToken) return
+    setListLoading(true)
+    try {
+      const res = await bettingService.getTransactions(accessToken, "success", undefined, undefined, "-created_at", page)
+      const rows = withCommission(res.results || [])
+      setAllItems((prev) => (page === 1 ? rows : [...prev, ...rows]))
+      setAllPage(page)
+      setAllHasMore(Boolean(res.next))
+    } catch (error) {
+      toast({
+        title: "Erreur",
+        description: error instanceof Error ? error.message : "Impossible de charger les commissions",
+        variant: "destructive",
+      })
+    } finally {
+      setListLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    if (filter === "all" && allPage === 0) loadAllPage(1)
+  }, [filter])
 
   useEffect(() => {
     loadData()
@@ -47,12 +83,14 @@ export function BettingCommissionsScreen({ onNavigateBack }: BettingCommissionsS
       const dateFrom = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
       const dateTo = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString().slice(0, 10)
 
-      const [statsData, historyData] = await Promise.all([
+      const [statsData, historyData, unpaidData] = await Promise.all([
         bettingService.getCommissionStats(accessToken, dateFrom, dateTo),
         bettingService.getPaymentHistory(accessToken).catch(() => null),
+        bettingService.getUnpaidCommissions(accessToken).catch(() => null),
       ])
       setStats(statsData)
       setPaymentHistory(historyData)
+      setUnpaidMonth(withCommission(unpaidData?.current_month_transactions || []))
     } catch (error) {
       toast({
         title: "Erreur",
@@ -142,6 +180,106 @@ export function BettingCommissionsScreen({ onNavigateBack }: BettingCommissionsS
             </div>
           </div>
         </div>
+
+        <p
+          className="text-[11px] font-bold tracking-[0.14em] mb-3 px-0.5"
+          style={{ color: BP.muted }}
+        >
+          MES COMMISSIONS
+        </p>
+        <div className="flex gap-2 mb-3">
+          {([
+            ["unpaid", "Non payées · ce mois"],
+            ["all", "Toutes"],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilter(key)}
+              className="px-3.5 py-2 rounded-full text-[13px] font-bold border"
+              style={
+                filter === key
+                  ? { background: BP.green, color: "#fff", borderColor: BP.green }
+                  : { background: cardBg(isDark), color: textPrimary(isDark), borderColor: borderTone(isDark) }
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {(() => {
+          const rows = filter === "unpaid" ? unpaidMonth || [] : allItems
+          const loading = filter === "unpaid" ? isLoading && unpaidMonth === null : listLoading && allItems.length === 0
+          if (loading) {
+            return (
+              <div className="py-8 text-center text-sm" style={{ color: BP.muted }}>
+                Chargement…
+              </div>
+            )
+          }
+          if (rows.length === 0) {
+            return (
+              <div
+                className="rounded-[18px] border p-6 text-center mb-7"
+                style={{ background: cardBg(isDark), borderColor: borderTone(isDark) }}
+              >
+                <p className="text-sm font-semibold" style={{ color: BP.muted }}>
+                  {filter === "unpaid" ? "Aucune commission à recevoir ce mois-ci" : "Aucune commission pour le moment"}
+                </p>
+              </div>
+            )
+          }
+          return (
+            <div className="space-y-2.5 mb-7">
+              {rows.map((t) => {
+                const d = new Date(t.created_at)
+                const when = Number.isNaN(d.getTime())
+                  ? t.created_at
+                  : d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" }).replace(".", "") +
+                    " · " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })
+                return (
+                  <div
+                    key={t.uid}
+                    className="flex items-center gap-3 p-3.5 rounded-[16px] border"
+                    style={{ background: cardBg(isDark), borderColor: borderTone(isDark) }}
+                  >
+                    <div
+                      className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
+                      style={{ background: t.commission_paid ? "rgba(14,159,110,0.12)" : "rgba(245,158,11,0.14)" }}
+                    >
+                      {t.commission_paid
+                        ? <CheckCircle className="w-5 h-5" style={{ color: BP.green }} />
+                        : <Clock className="w-5 h-5" style={{ color: "#D97706" }} />}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[14px] font-bold truncate" style={{ color: textPrimary(isDark) }}>
+                        {t.transaction_type === "withdrawal" ? "Retrait" : "Dépôt"} · {t.platform_name}
+                      </p>
+                      <p className="text-[12px] mt-0.5 truncate" style={{ color: BP.muted }}>
+                        {when} · {formatFcfa(t.amount)} F · {t.commission_paid ? "Payée" : "À recevoir"}
+                      </p>
+                    </div>
+                    <p className="text-[15px] font-extrabold tabular-nums shrink-0" style={{ color: t.commission_paid ? BP.green : "#D97706" }}>
+                      +{formatFcfa(t.commission_amount)}
+                    </p>
+                  </div>
+                )
+              })}
+              {filter === "all" && allHasMore && (
+                <button
+                  type="button"
+                  disabled={listLoading}
+                  onClick={() => loadAllPage(allPage + 1)}
+                  className="w-full py-3 rounded-[14px] text-[14px] font-bold border"
+                  style={{ background: cardBg(isDark), color: BP.green, borderColor: borderTone(isDark) }}
+                >
+                  {listLoading ? "Chargement…" : "Voir plus"}
+                </button>
+              )}
+            </div>
+          )
+        })()}
 
         <p
           className="text-[11px] font-bold tracking-[0.14em] mb-3 px-0.5"
